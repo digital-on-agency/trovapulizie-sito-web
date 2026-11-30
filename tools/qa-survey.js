@@ -6,7 +6,9 @@
 //   prove di scrittura senza ripulire le risposte di prova dall'admin subito dopo.
 // Per aggirare il rate limit fra una prova e l'altra ogni run usa un X-Forwarded-For diverso (vale solo se REMOTE_ADDR e'
 // privato, come in Playground; su Hostinger il limite per IP resta quello vero).
-const { withChrome, sleep } = require('./lib/cdp');
+const { withChrome, sleep, staleNonce } = require('./lib/cdp');
+// STALE=1: gli scenari partono con un nonce scaduto e l'invio deve rinnovare la sessione da solo (0.88.1).
+const STALE = !!process.env.STALE;
 const fs = require('fs');
 
 const [chrome, base, outDir, withAdmin] = [process.argv[2], (process.argv[3] || '').replace(/\/$/, ''), process.argv[4] || '/tmp', process.argv[5]];
@@ -39,12 +41,16 @@ async function scenario(name, width, steps) {
 	await withChrome(chrome, URL_SURVEY, { width, height: width < 500 ? 844 : 900, mobile: width < 500, port: port++, profile: '/tmp/qa-survey-profile-' + process.pid + '-' + runN }, async (c) => {
 		await c.send('Network.enable');
 		await c.send('Network.setExtraHTTPHeaders', { headers: { 'X-Forwarded-For': xff } });
+		if (STALE) await staleNonce(c);
 		await c.send('Page.navigate', { url: URL_SURVEY });
 		await sleep(2500);
 		const loaded = Date.now();
 		await wait(c.ev, `!!document.querySelector('.sv__cta')`, 8000);
 		const label = `${name}@${width}`;
-		await steps(Object.assign({}, c, { label, loaded, xff }));
+		await steps(Object.assign(c, { label, loaded, xff }));
+		if (STALE) { const t0 = Date.now(); while (c.posts.length < 2 && Date.now() - t0 < 30000) await sleep(250); } // il nuovo invio parte dopo il tempo minimo
+		if (STALE) ok(c.renewals === 1, `${label}: sessione rinnovata una volta (${c.renewals}), invii ${c.posts.join(' ')}`);
+		if (STALE) ok(c.posts[0] === 403 && c.posts.slice(1).some(x => x === 201), `${label}: 403 scaduto poi 201 salvato`);
 		ok(await c.ev(JS.overflow), `${label}: nessuno scroll orizzontale a fine corsa`);
 	});
 }
@@ -108,7 +114,7 @@ async function submitContact(c, label) {
 	const left = 12500 - (Date.now() - c.loaded);
 	if (left > 0) await sleep(left); // tempo minimo dal caricamento (anti-bot)
 	await c.ev(`document.querySelector('.sv__form').requestSubmit()`);
-	await sleep(1500);
+	await sleep(STALE ? 22000 : 1500); // con STALE: 403, rinnovo e attesa del tempo minimo prima del nuovo invio
 	const err = await c.ev(`(function(){var e=document.querySelector('.sv__error');return e&&!e.hidden?e.textContent:''})()`);
 	if (err) console.log('     (errore a schermo dopo l\'invio: ' + err + ')');
 }

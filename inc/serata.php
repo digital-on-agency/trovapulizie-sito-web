@@ -234,6 +234,7 @@ function tp_serata_page_config() {
 		'nonce'    => wp_create_nonce( 'tp_survey' ),
 		'ts'       => $ts,
 		'sig'      => tp_survey_sign( 'ts:' . $ts ),
+		'session'  => esc_url_raw( rest_url( 'tp/v1/survey/session' ) ),
 		'privacy'  => home_url( '/privacy/' ),
 		'name'     => tp_serata_prefill_name(),
 		'contact'  => tp_serata_contact_ref( isset( $_GET['c'] ) ? wp_unslash( $_GET['c'] ) : '' ),

@@ -307,6 +307,7 @@ function tp_survey_page_config() {
 		'nonce'    => wp_create_nonce( 'tp_survey' ),
 		'ts'       => $ts,
 		'sig'      => tp_survey_sign( 'ts:' . $ts ),
+		'session'  => esc_url_raw( rest_url( 'tp/v1/survey/session' ) ),
 		'privacy'  => home_url( '/privacy/' ),
 		'min'      => TP_SURVEY_MIN_SECONDS,
 	);
@@ -329,7 +330,65 @@ add_action( 'rest_api_init', function () {
 		'callback'            => 'tp_survey_rest_feedback',
 		'permission_callback' => '__return_true',
 	) );
+	register_rest_route( 'tp/v1', '/survey/session', array(
+		'methods'             => 'GET',
+		'callback'            => 'tp_survey_rest_session',
+		'permission_callback' => '__return_true',
+	) );
 } );
+
+/**
+ * Sessione nuova (nonce, tempo firmato) per una pagina rimasta aperta oltre la validita' del nonce: la usano serata.js e
+ * survey.js quando l'invio torna 403 tp_survey_expired, cosi' le risposte date non si perdono (30/11: una compilazione
+ * della serata e' andata persa, link aperto giorni prima nel browser di WhatsApp). Il tempo firmato riparte da adesso:
+ * il client aspetta "wait" secondi prima di reinviare, il controllo del tempo minimo resta intero.
+ */
+function tp_survey_rest_session() {
+	nocache_headers();
+	do_action( 'litespeed_control_set_nocache', 'survey session' );
+	$ts  = time();
+	$res = new WP_REST_Response( array(
+		'nonce' => wp_create_nonce( 'tp_survey' ),
+		'ts'    => $ts,
+		'sig'   => tp_survey_sign( 'ts:' . $ts ),
+		'wait'  => TP_SURVEY_MIN_SECONDS,
+	), 200 );
+	$res->header( 'Cache-Control', 'no-store, max-age=0' );
+	return $res;
+}
+
+const TP_SURVEY_REJECTS_OPTION = 'tp_survey_rejects';
+const TP_SURVEY_REJECTS_MAX    = 100;
+
+/**
+ * Registro degli invii respinti (codice >= 400) dagli endpoint delle survey: senza log di accesso sull'hosting e' l'unico
+ * modo di sapere perche' una compilazione non e' arrivata. Ultime 100 voci, nessun dato della risposta: ora UTC, survey,
+ * codice, campi non validi, hash dell'IP, browser. Lettura: wp option get tp_survey_rejects --format=json
+ */
+add_filter( 'rest_post_dispatch', function ( $response, $server, $request ) {
+	$route = $request->get_route();
+	if ( 0 !== strpos( $route, '/tp/v1/serata' ) && 0 !== strpos( $route, '/tp/v1/survey' ) ) {
+		return $response;
+	}
+	$status = $response instanceof WP_HTTP_Response ? $response->get_status() : 0;
+	if ( $status < 400 ) {
+		return $response;
+	}
+	$data = $response->get_data();
+	$log  = get_option( TP_SURVEY_REJECTS_OPTION, array() );
+	$log  = is_array( $log ) ? $log : array();
+	$log[] = array(
+		'at'     => gmdate( 'Y-m-d H:i:s' ),
+		'route'  => $route,
+		'status' => $status,
+		'code'   => is_array( $data ) ? (string) ( $data['code'] ?? '' ) : '',
+		'fields' => is_array( $data ) && isset( $data['data']['fields'] ) ? implode( ',', (array) $data['data']['fields'] ) : '',
+		'ip'     => substr( tp_survey_ip_hash(), 0, 10 ),
+		'ua'     => mb_substr( (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ), 0, 160 ),
+	);
+	update_option( TP_SURVEY_REJECTS_OPTION, array_slice( $log, -TP_SURVEY_REJECTS_MAX ), false );
+	return $response;
+}, 10, 3 );
 
 function tp_survey_client_ip() {
 	$ip = (string) ( $_SERVER['REMOTE_ADDR'] ?? '' );

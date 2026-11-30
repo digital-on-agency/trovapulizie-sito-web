@@ -33,4 +33,24 @@ async function withChrome(bin, url, opts, fn) {
 	}
 }
 
-module.exports = { withChrome, sleep };
+// staleNonce(c): simula una pagina survey rimasta aperta oltre la validita' del nonce. Intercetta il documento HTML e
+// sostituisce il nonce in data-config con uno non valido: il primo invio torna 403 tp_survey_expired e deve rinnovarsi da
+// solo (tp/v1/survey/session). Da chiamare dopo Network.enable e prima di Page.navigate. Conta i rinnovi in c.renewals.
+async function staleNonce(c) {
+	c.renewals = 0;
+	c.posts = []; // codici HTTP degli invii agli endpoint delle survey, in ordine
+	const ids = {};
+	c.on('Network.requestWillBeSent', p => { if (p.request.method === 'POST' && /\/tp\/v1\/(serata|survey)/.test(p.request.url)) ids[p.requestId] = 1; });
+	c.on('Network.responseReceived', p => { if (ids[p.requestId]) c.posts.push(p.response.status); });
+	await c.send('Fetch.enable', { patterns: [{ urlPattern: '*', resourceType: 'Document', requestStage: 'Response' }] });
+	c.on('Network.requestWillBeSent', p => { if (/\/tp\/v1\/survey\/session/.test(p.request.url)) c.renewals++; });
+	c.on('Fetch.requestPaused', async p => {
+		const r = await c.send('Fetch.getResponseBody', { requestId: p.requestId });
+		if (!r.result) { await c.send('Fetch.continueRequest', { requestId: p.requestId }); return; }
+		let body = r.result.base64Encoded ? Buffer.from(r.result.body, 'base64').toString('utf8') : r.result.body;
+		body = body.replace(/(&quot;nonce&quot;:&quot;)[0-9a-f]+(&quot;)/, '$10000000000$2');
+		await c.send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: p.responseStatusCode || 200, responseHeaders: p.responseHeaders, body: Buffer.from(body).toString('base64') });
+	});
+}
+
+module.exports = { withChrome, sleep, staleNonce };

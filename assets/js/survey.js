@@ -357,9 +357,26 @@
 		for (var k in extra) p[k] = extra[k];
 		return p;
 	}
-	function post(url, body) {
-		return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit' })
+	// body: funzione che costruisce il corpo, richiamata a ogni tentativo (dopo il rinnovo legge il nonce nuovo).
+	function send(url, body) {
+		return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()), credentials: 'omit' })
 			.then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); });
+	}
+	// Pagina aperta oltre la validita' del nonce: sessione nuova dal server, attesa del tempo minimo e nuovo invio con
+	// le stesse risposte. Una volta sola per pagina; se il rinnovo fallisce torna la risposta 403 originale.
+	var renewed = false;
+	function post(url, body) {
+		return send(url, body).then(function (res) {
+			if (res.status !== 403 || !res.body || res.body.code !== 'tp_survey_expired' || renewed || !cfg.session) return res;
+			renewed = true;
+			return fetch(cfg.session, { credentials: 'omit', cache: 'no-store' })
+				.then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+				.then(function (j) {
+					if (!j || !j.nonce || !j.sig) return res;
+					cfg.nonce = j.nonce; cfg.ts = j.ts; cfg.sig = j.sig;
+					return new Promise(function (ok) { window.setTimeout(ok, ((j.wait || 12) + 1) * 1000); }).then(function () { return send(url, body); });
+				}, function () { return res; });
+		});
 	}
 	function explain(res, msg, form) {
 		var code = res.body && res.body.code, text = def.ui.error;
@@ -374,7 +391,7 @@
 	function submitAll(honey, btn, msg, form) {
 		busy = true;
 		var label = btn.textContent; btn.disabled = true; btn.textContent = def.ui.sending;
-		post(cfg.endpoint, payload({ website: honey })).then(function (res) {
+		post(cfg.endpoint, function () { return payload({ website: honey }); }).then(function (res) {
 			busy = false; btn.disabled = false; btn.textContent = label;
 			if (res.status === 201 || res.status === 200) {
 				saved = { id: res.body.id || 0, key: res.body.key || '' };
@@ -391,14 +408,14 @@
 		if (saved) {
 			if (!text || fbSent || !saved.id) { go('thanks'); return; }
 			busy = true; btn.disabled = true;
-			post(cfg.endpoint + '/feedback', { nonce: cfg.nonce, id: saved.id, key: saved.key, feedback: text }).then(function () {
+			post(cfg.endpoint + '/feedback', function () { return { nonce: cfg.nonce, id: saved.id, key: saved.key, feedback: text }; }).then(function () {
 				busy = false; fbSent = true; go('thanks');
 			}).catch(function () { busy = false; btn.disabled = false; msg.textContent = def.ui.error; msg.hidden = false; });
 			return;
 		}
 		busy = true;
 		var label = btn.textContent; btn.disabled = true; btn.textContent = def.ui.sending;
-		post(cfg.endpoint, payload({ website: '' })).then(function (res) {
+		post(cfg.endpoint, function () { return payload({ website: '' }); }).then(function (res) {
 			busy = false; btn.disabled = false; btn.textContent = label;
 			if (res.status === 201 || res.status === 200) { saved = { id: res.body.id || 0, key: res.body.key || '' }; fbSent = true; go('thanks'); }
 			else explain(res, msg, null);

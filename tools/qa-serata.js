@@ -8,7 +8,9 @@
 //   admin = login con admin/password (WordPress Playground). Sullo slot di produzione NON lanciare le prove di scrittura
 //   senza cancellare subito dopo le risposte di prova dall'admin.
 // Ogni run usa un X-Forwarded-For diverso per il limite orario (vale solo se REMOTE_ADDR e' privato, come in Playground).
-const { withChrome, sleep } = require('./lib/cdp');
+const { withChrome, sleep, staleNonce } = require('./lib/cdp');
+// STALE=1: A e B partono con un nonce scaduto e devono arrivare al "Grazie" rinnovando la sessione da sole (0.88.1).
+const STALE = !!process.env.STALE;
 const fs = require('fs');
 
 const [chrome, base, outDir, withAdmin] = [process.argv[2], (process.argv[3] || '').replace(/\/$/, ''), process.argv[4] || '/tmp', process.argv[5]];
@@ -41,11 +43,16 @@ async function run(name, width, url, steps) {
 	await withChrome(chrome, url, { width, height: width < 500 ? 844 : 900, mobile: width < 500, port: port++, profile: '/tmp/qa-serata-profile-' + process.pid + '-' + runN }, async (c) => {
 		await c.send('Network.enable');
 		await c.send('Network.setExtraHTTPHeaders', { headers: { 'X-Forwarded-For': xff } });
+		const stale = STALE && name !== 'C';
+		if (stale) await staleNonce(c);
 		await c.send('Page.navigate', { url });
 		await sleep(2500);
 		await wait(c.ev, `!!document.querySelector('.sv__cta')`, 8000);
 		const label = `${name}@${width}`;
-		await steps(Object.assign({}, c, { label }));
+		await steps(Object.assign(c, { label }));
+		if (stale) { const t0 = Date.now(); while (c.posts.length < 2 && Date.now() - t0 < 30000) await sleep(250); } // il nuovo invio parte dopo il tempo minimo
+		if (stale) ok(c.renewals === 1, `${label}: sessione rinnovata una volta (${c.renewals}), invii ${c.posts.join(' ')}`);
+		if (stale) ok(c.posts[0] === 403 && c.posts.slice(1).some(x => x === 201), `${label}: 403 scaduto poi 201 salvato`);
 		ok(await c.ev(JS.overflow), `${label}: nessuno scroll orizzontale`);
 	});
 }
@@ -113,7 +120,7 @@ async function press(c) { const l = await c.ev(JS.cta); ok((await c.ev(JS.press)
 		await c.ev(JS.type('input[name=email]', 'mario.rossi@example.com'));
 		await c.shot(`${outDir}/A-9-recapiti.png`);
 		await press(c);
-		ok(await wait(c.ev, `/Grazie, Mario\\./.test(document.querySelector('.sv__title')&&document.querySelector('.sv__title').textContent)`, 20000), `${c.label}: schermata finale "Grazie, Mario."`);
+		ok(await wait(c.ev, `/Grazie, Mario\\./.test(document.querySelector('.sv__title')&&document.querySelector('.sv__title').textContent)`, STALE ? 40000 : 20000), `${c.label}: schermata finale "Grazie, Mario."`);
 		ok(await c.ev(`document.querySelector('[data-sv-top]').hidden`), `${c.label}: nessuna barra nella schermata finale`);
 		ok(await c.ev(`(function(){var v=document.querySelector('.sv__video video');return !!v&&v.preload==='none'&&v.controls&&!!v.getAttribute('src')})()`), `${c.label}: con "materiale" video nella schermata finale, scaricato solo al play`);
 		await c.shot(`${outDir}/A-10-grazie.png`);
@@ -138,7 +145,7 @@ async function press(c) { const l = await c.ev(JS.cta); ok((await c.ev(JS.press)
 		await expect(c, /Come ti ricontattiamo/, '9 / 9');
 		await c.ev(JS.type('input[name=email]', 'laura.bianchi@example.com'));
 		await press(c); // solo email: basta uno dei due
-		ok(await wait(c.ev, `/Grazie, Laura\\./.test(document.querySelector('.sv__title')&&document.querySelector('.sv__title').textContent)`, 20000), `${c.label}: schermata finale "Grazie, Laura."`);
+		ok(await wait(c.ev, `/Grazie, Laura\\./.test(document.querySelector('.sv__title')&&document.querySelector('.sv__title').textContent)`, STALE ? 40000 : 20000), `${c.label}: schermata finale "Grazie, Laura."`);
 		ok(await c.ev(`!document.querySelector('.sv__video')`), `${c.label}: senza "materiale" nessun video`);
 	});
 

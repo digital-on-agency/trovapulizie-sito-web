@@ -33,6 +33,7 @@
 	var busy = false;
 	var honey = null;
 	var retries = 0;
+	var renewed = false;
 
 	function el(tag, cls, text) {
 		var n = document.createElement(tag);
@@ -363,6 +364,20 @@
 		return p;
 	}
 
+	// Pagina aperta oltre la validita' del nonce (link riaperto giorni dopo): sessione nuova dal server, attesa del tempo
+	// minimo e nuovo invio con le stesse risposte. Una volta sola per pagina; se fallisce resta il messaggio "scaduta".
+	function renew(done, fail) {
+		renewed = true;
+		fetch(cfg.session, { credentials: 'omit', cache: 'no-store' })
+			.then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+			.then(function (j) {
+				if (!j || !j.nonce || !j.sig) { fail(); return; }
+				cfg.nonce = j.nonce; cfg.ts = j.ts; cfg.sig = j.sig;
+				window.setTimeout(done, ((j.wait || 12) + 1) * 1000);
+			})
+			.catch(fail);
+	}
+
 	function submit(btn, msg, keepLabel) {
 		if (busy) return;
 		busy = true;
@@ -382,6 +397,14 @@
 					btn.disabled = true;
 					btn.textContent = ui.sending;
 					window.setTimeout(function () { btn.disabled = false; submit(btn, msg, label); }, 4000);
+					return;
+				}
+				if (res.status === 403 && res.body && res.body.code === 'tp_survey_expired' && !renewed && cfg.session) {
+					btn.disabled = true;
+					btn.textContent = ui.sending;
+					busy = true;
+					renew(function () { busy = false; btn.disabled = false; submit(btn, msg, label); },
+						function () { busy = false; btn.disabled = false; btn.textContent = label; show(msg, ui.expired); });
 					return;
 				}
 				var text = ui.error;
