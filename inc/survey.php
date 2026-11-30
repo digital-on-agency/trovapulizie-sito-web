@@ -375,20 +375,34 @@ add_filter( 'rest_post_dispatch', function ( $response, $server, $request ) {
 		return $response;
 	}
 	$data = $response->get_data();
+	tp_survey_log_reject( $route, $status, is_array( $data ) ? (string) ( $data['code'] ?? '' ) : '', is_array( $data ) && isset( $data['data']['fields'] ) ? implode( ',', (array) $data['data']['fields'] ) : '' );
+	return $response;
+}, 10, 3 );
+
+/** Aggiunge una voce al registro degli invii respinti (ultime TP_SURVEY_REJECTS_MAX). */
+function tp_survey_log_reject( $route, $status, $code, $fields ) {
 	$log  = get_option( TP_SURVEY_REJECTS_OPTION, array() );
 	$log  = is_array( $log ) ? $log : array();
 	$log[] = array(
 		'at'     => gmdate( 'Y-m-d H:i:s' ),
 		'route'  => $route,
 		'status' => $status,
-		'code'   => is_array( $data ) ? (string) ( $data['code'] ?? '' ) : '',
-		'fields' => is_array( $data ) && isset( $data['data']['fields'] ) ? implode( ',', (array) $data['data']['fields'] ) : '',
+		'code'   => $code,
+		'fields' => $fields,
 		'ip'     => substr( tp_survey_ip_hash(), 0, 10 ),
 		'ua'     => mb_substr( (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ), 0, 160 ),
 	);
 	update_option( TP_SURVEY_REJECTS_OPTION, array_slice( $log, -TP_SURVEY_REJECTS_MAX ), false );
-	return $response;
-}, 10, 3 );
+}
+
+/**
+ * Campo trappola compilato. Il 30/11 una compilazione vera da Android Chrome non e' arrivata senza lasciare traccia:
+ * il riempimento automatico di Android puo' compilare il campo nascosto (allora name="website"), il server rispondeva
+ * con un successo finto e la risposta spariva. Da 0.88.2 l'evento resta nel registro, con lunghezza e inizio del valore.
+ */
+function tp_survey_log_honeypot( $route, $value ) {
+	tp_survey_log_reject( $route, 200, 'tp_survey_honeypot', 'len=' . mb_strlen( $value ) . ' val=' . mb_substr( $value, 0, 40 ) );
+}
 
 function tp_survey_client_ip() {
 	$ip = (string) ( $_SERVER['REMOTE_ADDR'] ?? '' );
@@ -541,8 +555,10 @@ function tp_survey_rest_create( WP_REST_Request $req ) {
 	$p = $req->get_json_params();
 	$p = is_array( $p ) ? $p : $req->get_params();
 
-	// Honeypot: un bot compila il campo nascosto. Risposta di successo finta, nulla viene salvato.
+	// Honeypot: un bot compila il campo nascosto. Risposta di successo finta, nulla viene salvato, l'evento si registra.
+	// Qui resta lo scarto: ogni risposta crea un'Opportunita' e una notifica al team (la serata invece salva comunque).
 	if ( '' !== trim( (string) ( $p['website'] ?? '' ) ) ) {
+		tp_survey_log_honeypot( '/tp/v1/survey', trim( (string) $p['website'] ) );
 		return new WP_REST_Response( array( 'ok' => true, 'id' => 0, 'key' => '' ), 200 );
 	}
 	$guard = tp_survey_guard( $p, true );

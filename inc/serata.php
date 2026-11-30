@@ -328,9 +328,11 @@ function tp_serata_rest_create( WP_REST_Request $req ) {
 	$p = $req->get_json_params();
 	$p = is_array( $p ) ? $p : $req->get_params();
 
-	// Honeypot: un bot compila il campo nascosto. Risposta di successo finta, nulla viene salvato.
+	// Honeypot: se compilato si registra e si salva comunque. Link personali, pochi invii e nessuna notifica al team:
+	// perdere una risposta vera (riempimento automatico di Android, 30/11) costa piu' di una riga di spam. Nonce,
+	// tempo minimo e limite orario restano i controlli anti-bot.
 	if ( '' !== trim( (string) ( $p['website'] ?? '' ) ) ) {
-		return new WP_REST_Response( array( 'ok' => true ), 200 );
+		tp_survey_log_honeypot( '/tp/v1/serata', trim( (string) $p['website'] ) );
 	}
 	$guard = tp_survey_guard( $p, true );
 	if ( $guard ) {

@@ -345,7 +345,9 @@
 		var hp = el('div', 'sv__hp');
 		hp.setAttribute('aria-hidden', 'true');
 		honey = el('input');
-		honey.type = 'text'; honey.name = 'website'; honey.tabIndex = -1; honey.autocomplete = 'off';
+		// Nome senza significato e sola lettura: il riempimento automatico (Android, gestori di password) non lo tocca.
+		honey.type = 'text'; honey.name = 'tp_hp_ref'; honey.tabIndex = -1; honey.autocomplete = 'off'; honey.readOnly = true;
+		honey.setAttribute('data-lpignore', 'true'); honey.setAttribute('data-1p-ignore', ''); honey.setAttribute('data-form-type', 'other');
 		hp.appendChild(honey);
 		screenEl.appendChild(hp);
 	}

@@ -156,7 +156,7 @@ async function press(c) { const l = await c.ev(JS.cta); ok((await c.ev(JS.press)
 		ok(await c.ev(`document.querySelector('.sv__scale-opt.is-on').textContent==='3'`), `${c.label}: il voto dato resta selezionato`);
 		const cfg = `JSON.parse(document.querySelector('[data-serata]').getAttribute('data-config'))`;
 		const post = body => `(function(){var c=${cfg};var b=Object.assign({nonce:c.nonce,ts:c.ts,sig:c.sig,name:'QA',telefono:'3331234567',serata:4,progetto:4,chiaro:4,interesse:'app',investimento:'forse',adesso:'prossima'},${body});return fetch(c.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){return r.status+' '+(j.code||'')+' '+((j.data&&j.data.fields)||[]).join(',')})})})()`;
-		ok((await c.ev(post(`{website:'x'}`))).startsWith('200'), `${c.label}: honeypot = 200 finto`);
+		ok((await c.ev(post(`{website:'x'}`))).startsWith('429 tp_survey_fast'), `${c.label}: honeypot non scarta piu', valgono i controlli normali (0.88.2)`);
 		ok((await c.ev(post(`{nonce:'x'}`))).startsWith('403 tp_survey_expired'), `${c.label}: nonce errato = 403`);
 		ok((await c.ev(post(`{}`))).startsWith('429 tp_survey_fast'), `${c.label}: invio troppo veloce = 429`);
 		await sleep(12500);

@@ -265,7 +265,9 @@
 
 		// Honeypot: invisibile all'utente e alla tastiera, un bot lo compila.
 		var hp = el('div', 'sv__hp'); hp.setAttribute('aria-hidden', 'true');
-		var hpi = el('input'); hpi.type = 'text'; hpi.name = 'website'; hpi.tabIndex = -1; hpi.autocomplete = 'off';
+		// Nome senza significato e sola lettura: il riempimento automatico (Android, gestori di password) non lo tocca.
+		var hpi = el('input'); hpi.type = 'text'; hpi.name = 'tp_hp_ref'; hpi.tabIndex = -1; hpi.autocomplete = 'off'; hpi.readOnly = true;
+		hpi.setAttribute('data-lpignore', 'true'); hpi.setAttribute('data-1p-ignore', ''); hpi.setAttribute('data-form-type', 'other');
 		hp.appendChild(hpi); form.appendChild(hp);
 
 		var msg = el('p', 'sv__error'); msg.setAttribute('role', 'alert'); msg.hidden = true;
