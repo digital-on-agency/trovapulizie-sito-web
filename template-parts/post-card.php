@@ -24,7 +24,7 @@ $sizes = $feat ? '(min-width: 1024px) 600px, 100vw' : '(min-width: 1024px) 384px
 <article class="bl-card<?php echo $feat ? ' bl-card--featured' : ''; ?>">
 	<div class="bl-card__cover">
 		<?php if ( has_post_thumbnail( $p ) ) : ?>
-			<?php echo get_the_post_thumbnail( $p, $feat ? 'large' : 'medium_large', array( 'sizes' => $sizes, 'loading' => $feat ? 'eager' : 'lazy', 'alt' => '' ) ); ?>
+			<?php echo get_the_post_thumbnail( $p, $feat ? 'large' : 'medium_large', array( 'sizes' => $sizes, 'loading' => $feat ? 'eager' : 'lazy', 'alt' => tp_blog_cover_alt( $p ) ) ); ?>
 		<?php else : ?>
 			<img class="bl-card__placeholder" src="<?php echo esc_url( tp_theme_asset( 'assets/img/sgrosso/sgrosso-polpo-mascotte.webp' ) ); ?>" alt="" loading="lazy">
 		<?php endif; ?>

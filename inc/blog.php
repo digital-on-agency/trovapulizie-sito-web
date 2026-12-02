@@ -103,6 +103,16 @@ function tp_blog_category( $post = null ) {
 	return null;
 }
 
+/** Alt dell'immagine in evidenza: alt dell'allegato, altrimenti il titolo dell'articolo (audit SEO 02/12). */
+function tp_blog_cover_alt( $post = null ) {
+	$post = get_post( $post );
+	if ( ! $post ) {
+		return '';
+	}
+	$alt = trim( (string) get_post_meta( (int) get_post_thumbnail_id( $post ), '_wp_attachment_image_alt', true ) );
+	return '' !== $alt ? $alt : wp_strip_all_tags( get_the_title( $post ) );
+}
+
 /** URL dell'indice del blog (pagina degli articoli). */
 function tp_blog_url() {
 	$id = (int) get_option( 'page_for_posts' );

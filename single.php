@@ -34,7 +34,7 @@ while ( have_posts() ) :
 		</header>
 
 		<?php if ( has_post_thumbnail() ) : ?>
-			<figure class="bl-post__cover"><?php the_post_thumbnail( 'full', array( 'sizes' => '(min-width: 1440px) 1040px, 100vw', 'loading' => 'eager', 'fetchpriority' => 'high', 'alt' => '' ) ); ?></figure>
+			<figure class="bl-post__cover"><?php the_post_thumbnail( 'full', array( 'sizes' => '(min-width: 1440px) 1040px, 100vw', 'loading' => 'eager', 'fetchpriority' => 'high', 'alt' => tp_blog_cover_alt() ) ); ?></figure>
 		<?php endif; ?>
 
 		<div class="bl-post__body<?php echo count( $voci ) >= 3 ? '' : ' bl-post__body--single'; ?>">

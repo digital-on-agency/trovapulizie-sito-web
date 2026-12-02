@@ -79,6 +79,33 @@ function tp_published_page_exists( $path ) {
 	return $page && 'publish' === $page->post_status;
 }
 
+/* Sitemap: fuori le pagine pubblicate il cui percorso e' una rotta dell'app (oggi la vecchia Home, slug "home",
+   tenuta per il rollback della Home v2): rispondono 301 verso app.trovapulizie.com e Google le scarta come noindex.
+   Priorita' 20 come il filtro dell'anteprima (inc/home-v2.php): aggiunge solo post__not_in. */
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+	if ( 'page' !== $post_type ) {
+		return $args;
+	}
+	$ids     = get_posts( array(
+		'post_type'              => 'page',
+		'post_status'            => 'publish',
+		'posts_per_page'         => -1,
+		'fields'                 => 'ids',
+		'no_found_rows'          => true,
+		'update_post_term_cache' => false,
+	) );
+	$escluse = array();
+	foreach ( $ids as $id ) {
+		if ( (int) $id !== (int) get_option( 'page_on_front' ) && tp_is_app_path( '/' . get_page_uri( $id ) ) ) {
+			$escluse[] = (int) $id;
+		}
+	}
+	if ( $escluse ) {
+		$args['post__not_in'] = array_values( array_unique( array_merge( (array) ( $args['post__not_in'] ?? array() ), $escluse ) ) );
+	}
+	return $args;
+}, 20, 2 );
+
 add_action( 'init', function () {
 	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 		return;
