@@ -13,6 +13,10 @@
 const { withChrome } = require('./lib/cdp');
 const [BIN, URL, WIDTH_ARG] = process.argv.slice(2, 5);
 const WIDTH = parseInt(WIDTH_ARG, 10) || 390;
+// Identificatore della landing negli eventi: default sgrosso-casa (la sola con i tab di Quando serve, quindi 6 pulsanti
+// "Calcola"); per le altre varianti EXPECT_LANDING=<variante> (post-ristrutturazione, trasloco, ...) e 3 pulsanti.
+const EXPECT_LANDING = process.env.EXPECT_LANDING || 'sgrosso-casa';
+const MIN_CALC = EXPECT_LANDING === 'sgrosso-casa' ? 6 : 3;
 const checks = [];
 const apiCalls = [];
 function check(name, ok, detail) { checks.push([name, ok]); console.log((ok ? 'OK  ' : 'KO  ') + name + (detail ? '  [' + String(detail).slice(0, 220) + ']' : '')); }
@@ -120,7 +124,7 @@ withChrome(BIN, URL, { port: 9348, width: WIDTH, mobile: WIDTH < 800, height: WI
 	await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
 	await ev(`(function(){ var st=document.createElement('style'); st.id='qa-instant'; st.textContent='html{scroll-behavior:auto !important}'; document.head.appendChild(st); return 'ok'; })()`);
 	const calcLinks = JSON.parse(await ev(`JSON.stringify(Array.prototype.filter.call(document.querySelectorAll('a'), function(a){ return /Calcola il preventivo gratis/.test(a.textContent); }).map(function(a){ return { href: a.getAttribute('href'), vis: getComputedStyle(a).display !== 'none' }; }))`));
-	check('tutti i pulsanti "Calcola il preventivo gratis" portano a #quanto-costa (' + calcLinks.length + ' trovati)', calcLinks.length >= 6 && calcLinks.every(l => l.href === '#quanto-costa'), JSON.stringify(calcLinks.map(l => l.href)));
+	check('tutti i pulsanti "Calcola il preventivo gratis" portano a #quanto-costa (' + calcLinks.length + ' trovati)', calcLinks.length >= MIN_CALC && calcLinks.every(l => l.href === '#quanto-costa'), JSON.stringify(calcLinks.map(l => l.href)));
 	await jump(0); await ev(`history.replaceState(null,'',location.pathname+location.search)`);
 	const cbtn = await centerOn('.sg-cta', 0);
 	await click(cbtn.x, cbtn.y); await settle();
@@ -144,7 +148,7 @@ withChrome(BIN, URL, { port: 9348, width: WIDTH, mobile: WIDTH < 800, height: WI
 	const pf = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); var c=f.querySelector('input[name=tipoPulizia]'); return JSON.stringify({ tipo: c && c.getAttribute('data-label'), key: c && c.value, focus: document.activeElement.name, hash: location.hash, top: Math.round(document.getElementById('form').getBoundingClientRect().top), nav: document.querySelector('.landing-nav').getBoundingClientRect().height, ev: window.dataLayer.filter(function(x){ return x.event === 'marketing_cta_click'; }) }); })()`));
 	check('calcolatore: il pulsante di prenotazione e visibile accanto all invio per sola email', bkVis && secondary);
 	check('"Prenota il sopralluogo con questi dati": scorre a #form, tipo Fine affitto nel form, focus sul cellulare', pf.hash === '#form' && pf.tipo === 'Fine affitto' && pf.key === 'fine-affitto' && pf.focus === 'cellulare' && Math.abs(pf.top - pf.nav) <= 24, JSON.stringify(pf));
-	check('evento marketing_cta_click {landing, cta_position:calcolatore}', pf.ev.length === 1 && pf.ev[0].landing === 'sgrosso-casa' && pf.ev[0].cta_position === 'calcolatore', JSON.stringify(pf.ev));
+	check('evento marketing_cta_click {landing, cta_position:calcolatore}', pf.ev.length === 1 && pf.ev[0].landing === EXPECT_LANDING && pf.ev[0].cta_position === 'calcolatore', JSON.stringify(pf.ev));
 	check('nessuna chiamata a /api/leads dal calcolatore verso il form', apiCalls.length === 0, apiCalls.join(' | '));
 
 	// Ancore #prezzi e #cosa-include, #form assente, nessun form
