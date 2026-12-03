@@ -309,7 +309,7 @@
 			busy(form, true);
 			call(form, 'POST', '/api/leads', body).then(function () {
 				track('marketing_form_submit', { landing: landing, form: formName });
-				gotoThankYou({ email: val(form, 'email'), coupon: '-30€ sul primo lavoro' });
+				gotoThankYou({ email: val(form, 'email') });
 			}).catch(function (err) { showApiError(form, err.shown || MSG_GENERIC, err.status !== 400 && err.status !== 413); }).finally(function () { busy(form, false); });
 		});
 	}

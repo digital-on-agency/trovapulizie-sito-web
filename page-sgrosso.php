@@ -12,7 +12,7 @@
  *
  * Stato: hero + testata + barra fissa (TICKET-37/39/41). Le sezioni successive arrivano coi loro ticket,
  * nell'ordine del live: trust bar, Confrontiamo, Quando serve, Come funziona, Quanto costa, recensioni,
- * coupon, FAQ, CTA finale con la seconda istanza del form.
+ * FAQ, CTA finale con la seconda istanza del form.
  *
  * [ATTENZIONE] Il template va assegnato a mano sulla pagina (post meta _wp_page_template): il nome del
  * file non entra nella gerarchia di nessuno slug, quindi senza assegnazione la pagina esce con index.php
@@ -62,8 +62,8 @@ $has_reviews = (bool) array_filter( (array) $sg_reviews, function ( $r ) {
 } );
 
 get_header( 'landing', array(
-	'promo_desktop' => tp_sg_text( 'sg_promo_desktop', $defaults, null, 'Sopralluogo gratuito · -30€ sul primo lavoro · ti rispondiamo entro 1 ora' ),
-	'promo_mobile'  => tp_sg_text( 'sg_promo_mobile', $defaults, null, 'Sopralluogo gratuito · -30€ sul primo lavoro' ),
+	'promo_desktop' => tp_sg_text( 'sg_promo_desktop', $defaults, null, 'Sopralluogo gratuito · senza impegno' ),
+	'promo_mobile'  => tp_sg_text( 'sg_promo_mobile', $defaults, null, 'Sopralluogo gratuito' ),
 	'links'         => array(
 		'#quando-serve'  => 'Cosa include',
 		'#come-funziona' => 'Come funziona',
@@ -234,7 +234,7 @@ get_header( 'landing', array(
 	$hiw_steps = carbon_get_the_post_meta( 'sg_hiw_steps' );
 	if ( ! $hiw_steps ) {
 		$hiw_steps = array(
-			array( 'title' => 'Invii la richiesta', 'description' => 'Compili il form in 2 minuti: tipo di casa e contatti. Ti ricontattiamo entro 1 ora.' ),
+			array( 'title' => 'Invii la richiesta', 'description' => 'Compili il form in 2 minuti: tipo di casa e contatti. Ti ricontattiamo entro 1 ora negli orari di servizio.' ),
 			array( 'title' => 'Ricevi il preventivo', 'description' => 'Una ditta verificata valuta metratura e stato della casa e ti dà un prezzo fisso. Sopralluogo gratuito solo se serve.' ),
 			array( 'title' => 'Fissi la data', 'description' => 'Scegli quando: la ditta verificata fa lo sgrosso. Tu ritrovi la casa pronta da vivere.' ),
 		);
@@ -256,7 +256,6 @@ get_header( 'landing', array(
 		$v = str_replace( ',', '.', (string) carbon_get_the_post_meta( $field ) );
 		return is_numeric( $v ) ? (float) $v : $fallback;
 	};
-	$coupon_amount = carbon_get_the_post_meta( 'sg_calc_coupon_amount' );
 	$coef_def      = tp_sgrosso_coef(); // coefficienti di default: inc/prezzi.php, la stessa formula della guida prezzi
 	get_template_part( 'template-parts/sgrosso-estimator', null, array(
 		'eyebrow'       => tp_sg_text( 'sg_calc_eyebrow', $defaults, null, 'CALCOLA LA STIMA' ),
@@ -275,8 +274,6 @@ get_header( 'landing', array(
 		),
 		'result_label'  => tp_sg_text( 'sg_calc_result_label', $defaults, null, 'STIMA INDICATIVA' ),
 		'cta_title'     => tp_sg_text( 'sg_calc_cta_title', $defaults, null, 'Ricevi il preventivo esatto' ),
-		'coupon_amount' => '' === trim( (string) $coupon_amount ) && (string) $coupon_amount !== '' ? '' : ( $coupon_amount ?: '-30€' ),
-		'coupon_text'   => tp_sg_text( 'sg_calc_coupon_text', $defaults, null, "sul primo lavoro, con l'email" ),
 		'cta_label'     => tp_sg_text( 'sg_calc_cta_label', $defaults, null, 'Ricevi il preventivo' ),
 		'note'          => tp_sg_text( 'sg_calc_note', $defaults, null, 'Prezzo indicativo. Quello fisso, senza sorprese, lo confermiamo dopo il sopralluogo gratuito.' ),
 		'landing'       => $landing,
@@ -291,15 +288,6 @@ get_header( 'landing', array(
 		'reviews' => $sg_reviews,
 		'layout'  => 'grid',
 		'card'    => 'stars',
-	) );
-
-	// Banner coupon (TICKET-47), verso la seconda istanza del form.
-	get_template_part( 'template-parts/coupon-band', null, array(
-		'amount'    => tp_sg_text( 'sg_coupon_amount', $defaults, null, '-30€' ),
-		'title'     => tp_sg_text( 'sg_coupon_title', $defaults, null, 'sul tuo primo sgrosso' ),
-		'text'      => tp_sg_text( 'sg_coupon_text', $defaults, null, "Lascia l'email: ricevi il coupon e lo riscatti dopo il sopralluogo gratuito. Solo nuovi clienti." ),
-		'cta_label' => tp_sg_text( 'sg_coupon_cta_label', $defaults, null, 'Richiedi la stima gratis' ),
-		'cta_link'  => tp_sg_text( 'sg_coupon_cta_link', $defaults, null, '#form-bottom' ),
 	) );
 
 	// FAQ (TICKET-45): componente della Home, sei domande del live con la prima per variante, card dei fondatori.
@@ -341,7 +329,7 @@ get_header( 'landing', array(
 	// CTA finale con la seconda istanza del form (TICKET-45): cta_position 'bottom', id #form-bottom.
 	$cta_bullets = tp_lines( carbon_get_the_post_meta( 'sg_cta_bullets' ) );
 	if ( ! $cta_bullets ) {
-		$cta_bullets = array( 'Sopralluogo gratuito e senza impegno', 'Prezzo fisso confermato dopo la visita', 'Ti ricontattiamo entro 1 ora', 'Ditte verificate e assicurate' );
+		$cta_bullets = array( 'Sopralluogo gratuito e senza impegno', 'Prezzo fisso confermato dopo la visita', 'Ti ricontattiamo entro 1 ora negli orari di servizio', 'Ditte verificate e assicurate' );
 	}
 	get_template_part( 'template-parts/cta-form', null, array(
 		'eyebrow'  => tp_sg_text( 'sg_cta_eyebrow', $defaults, null, 'ULTIMO PASSO' ),

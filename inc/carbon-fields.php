@@ -312,9 +312,9 @@ add_action( 'carbon_fields_register_fields', function () {
 		) )
 		->add_tab( __( 'Testata' ), array(
 			Field::make( 'text', 'sg_promo_desktop', __( 'Promo bar, testo desktop' ) )
-				->set_help_text( __( 'Vuoto = "Sopralluogo gratuito · -30€ sul primo lavoro · ti rispondiamo entro 1 ora".' ) ),
+				->set_help_text( __( 'Vuoto = "Sopralluogo gratuito · senza impegno".' ) ),
 			Field::make( 'text', 'sg_promo_mobile', __( 'Promo bar, testo mobile' ) )
-				->set_help_text( __( 'Vuoto = "Sopralluogo gratuito · -30€ sul primo lavoro".' ) ),
+				->set_help_text( __( 'Vuoto = "Sopralluogo gratuito".' ) ),
 			Field::make( 'text', 'sg_nav_phone', __( 'Telefono in testata' ) )
 				->set_help_text( __( 'Vuoto = 06 9151 6075. Il link tel: si ricava dalle sole cifre.' ) ),
 			Field::make( 'text', 'sg_nav_cta', __( 'Testo della CTA in testata' ) )
@@ -409,8 +409,6 @@ add_action( 'carbon_fields_register_fields', function () {
 			Field::make( 'separator', 'sg_calc_card_sep', __( 'Card del risultato' ) ),
 			Field::make( 'text', 'sg_calc_result_label', __( 'Etichetta sopra il prezzo' ) )->set_help_text( __( 'Vuoto = STIMA INDICATIVA.' ) ),
 			Field::make( 'text', 'sg_calc_cta_title', __( 'Titolo del form' ) )->set_help_text( __( 'Vuoto = "Ricevi il preventivo esatto".' ) ),
-			Field::make( 'text', 'sg_calc_coupon_amount', __( 'Coupon: importo' ) )->set_help_text( __( 'Vuoto = -30€. Svuotare con uno spazio per nascondere il coupon.' ) ),
-			Field::make( 'text', 'sg_calc_coupon_text', __( 'Coupon: testo' ) )->set_help_text( __( "Vuoto = \"sul primo lavoro, con l'email\"." ) ),
 			Field::make( 'text', 'sg_calc_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Ricevi il preventivo".' ) ),
 			Field::make( 'textarea', 'sg_calc_note', __( 'Nota sotto il bottone' ) )->set_help_text( __( 'Vuoto = "Prezzo indicativo. Quello fisso, senza sorprese, lo confermiamo dopo il sopralluogo gratuito."' ) ),
 		) )
@@ -424,7 +422,7 @@ add_action( 'carbon_fields_register_fields', function () {
 					Field::make( 'textarea', 'description', __( 'Descrizione' ) ),
 				) ),
 		) )
-		->add_tab( __( 'Recensioni e coupon' ), array(
+		->add_tab( __( 'Recensioni' ), array(
 			Field::make( 'text', 'sg_reviews_eyebrow', __( 'Pillola sopra il titolo' ) )->set_help_text( __( 'Vuoto = DICONO DI NOI.' ) ),
 			Field::make( 'text', 'sg_reviews_title', __( 'Titolo (H2)' ) )->set_help_text( __( 'Vuoto = "Case rimesse a nuovo, a Roma".' ) ),
 			Field::make( 'complex', 'sg_reviews', __( 'Recensioni (vuoto = le tre del live, dichiarate fittizie nel sorgente)' ) )
@@ -435,12 +433,6 @@ add_action( 'carbon_fields_register_fields', function () {
 					Field::make( 'image', 'avatar', __( 'Foto' ) )->set_value_type( 'url' ),
 					Field::make( 'textarea', 'review_text', __( 'Testo' ) ),
 				) ),
-			Field::make( 'separator', 'sg_coupon_sep', __( 'Banner coupon' ) ),
-			Field::make( 'text', 'sg_coupon_amount', __( 'Importo' ) )->set_help_text( __( 'Vuoto = -30€.' ) ),
-			Field::make( 'text', 'sg_coupon_title', __( 'Titolo' ) )->set_help_text( __( 'Vuoto = "sul tuo primo sgrosso".' ) ),
-			Field::make( 'textarea', 'sg_coupon_text', __( 'Testo' ) )->set_help_text( __( "Vuoto = \"Lascia l'email: ricevi il coupon e lo riscatti dopo il sopralluogo gratuito. Solo nuovi clienti.\"" ) ),
-			Field::make( 'text', 'sg_coupon_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Richiedi la stima gratis".' ) ),
-			Field::make( 'text', 'sg_coupon_cta_link', __( 'Bottone: link' ) )->set_help_text( __( 'Vuoto = #form-bottom.' ) ),
 		) )
 		->add_tab( __( 'FAQ' ), array(
 			Field::make( 'text', 'sg_faq_eyebrow', __( 'Pillola sopra il titolo' ) )->set_help_text( __( 'Vuoto = DOMANDE FREQUENTI.' ) ),
@@ -913,7 +905,6 @@ add_action( 'carbon_fields_register_fields', function () {
 			Field::make( 'text', 'ty_badge', __( 'Pillola sopra il titolo' ) )->set_help_text( __( 'Vuoto = RICHIESTA RICEVUTA.' ) ),
 			Field::make( 'textarea', 'ty_title', __( 'Titolo (H1)' ) )->set_help_text( __( 'Un invio a capo = una riga. Vuoto = "Richiesta ricevuta / Ci pensiamo noi".' ) ),
 			Field::make( 'textarea', 'ty_text', __( 'Testo sotto il titolo' ) ),
-			Field::make( 'text', 'ty_coupon', __( 'Coupon mostrato nel riepilogo' ) )->set_help_text( __( 'Vuoto = "-30€ sul primo lavoro". Il form puo\' sovrascriverlo.' ) ),
 			Field::make( 'text', 'ty_promo_desktop', __( 'Promo bar, testo desktop' ) ),
 			Field::make( 'text', 'ty_promo_mobile', __( 'Promo bar, testo mobile' ) ),
 			Field::make( 'text', 'ty_phone', __( 'Telefono in testata' ) )->set_help_text( __( 'Vuoto = 06 9151 6075.' ) ),

@@ -145,7 +145,7 @@ function tp_seo_description() {
 		return $d['page_description'];
 	}
 	if ( is_singular() && is_page_template( 'page-thank-you.php' ) ) {
-		return 'Richiesta ricevuta: il team Trovapulizie ti ricontatta entro 1 ora per confermare il tuo preventivo gratuito.';
+		return 'Richiesta ricevuta: il team Trovapulizie ti ricontatta entro 1 ora negli orari di servizio per confermare il tuo preventivo gratuito.';
 	}
 	if ( is_singular() && is_page_template( 'page-hub-roma.php' ) ) {
 		$hub = tp_hub_roma_defaults();

@@ -2,7 +2,7 @@
 /**
  * "Quanto costa": calcolatore della stima e lead via email (Figma 4364:6853, mobile 4364:7316; testi e formula
  * dal live). A sinistra la card degli input (metri quadri, tipo di intervento, extra), a destra la card verde con la
- * fascia di prezzo che si aggiorna in tempo reale e il form email con coupon.
+ * fascia di prezzo che si aggiorna in tempo reale e il form email.
  *
  * Formula del live, coefficienti editabili: base = fisso + mq x euro/mq; min = round10(base + extra x extra_min);
  * max = round10(base x moltiplicatore + extra x extra_max). Calcolo in assets/js/sgrosso-estimator.js, che tiene
@@ -16,7 +16,7 @@
  * nascosto finche' il JS non trova un form di arrivo (sgrosso-estimator.js). L'invio per sola email resta l'azione secondaria.
  *
  * Args: eyebrow, title, subtitle, types[], default_type, extras[], mq_default, coef {base, per_mq, extra_min,
- * extra_max, max_mult}, result_label, book_label, cta_title, coupon_amount, coupon_text, cta_label, note, landing, privacy_url.
+ * extra_max, max_mult}, result_label, book_label, cta_title, cta_label, note, landing, privacy_url.
  */
 $args = wp_parse_args( $args ?? array(), array(
 	'eyebrow'       => '',
@@ -30,8 +30,6 @@ $args = wp_parse_args( $args ?? array(), array(
 	'result_label'  => 'STIMA INDICATIVA',
 	'book_label'    => 'Prenota il sopralluogo con questi dati',
 	'cta_title'     => 'Ricevi il preventivo esatto',
-	'coupon_amount' => '-30€',
-	'coupon_text'   => "sul primo lavoro, con l'email",
 	'cta_label'     => 'Ricevi il preventivo',
 	'note'          => '',
 	'landing'       => 'sgrosso-casa',
@@ -104,9 +102,6 @@ $uid     = 'calc-' . wp_unique_id();
 				<?php endif; ?>
 				<hr class="sg-calc__divider">
 				<?php if ( $args['cta_title'] ) : ?><p class="sg-calc__cta-title"><?php echo esc_html( $args['cta_title'] ); ?></p><?php endif; ?>
-				<?php if ( $args['coupon_amount'] ) : ?>
-					<p class="sg-calc__coupon"><b><?php echo esc_html( $args['coupon_amount'] ); ?></b> <span><?php echo esc_html( $args['coupon_text'] ); ?></span></p>
-				<?php endif; ?>
 
 				<input class="lead-form__hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 				<input type="hidden" name="zona" value="Non specificata (calcolatore)">

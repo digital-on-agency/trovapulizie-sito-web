@@ -8,7 +8,7 @@
 // Verifica: struttura del form (solo cellulare, riga privacy, nessuna casella), validazione, le due chiamate con i
 // corpi della SPEC (US-01), l'evento preventivo_sgrosso_submitted una sola volta, gli errori di rete e server, il campo
 // trappola, il precompilato del calcolatore, la thank-you (US-02: WhatsApp precompilato, nessun coupon) e il calcolatore
-// atomico (invariato, con la thank-you nella vista di prima). Esce con 1 se un controllo fallisce.
+// atomico (invariato, con la thank-you nella vista di prima, senza coupon). Esce con 1 se un controllo fallisce.
 // Con [cartella-screenshot] salva il form, l'errore di invio e la thank-you.
 const { withChrome } = require('./lib/cdp');
 const fs = require('fs');
@@ -215,8 +215,8 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	check('calcolatore: POST atomico invariato', !!ca && ca.body.tipo === 'b2c' && ca.body.email === 'qa-calc@example.com' && ca.body.zona === 'Non specificata (calcolatore)' && /^Calcolatore: \d+mq · .+ · extra: nessuno · stima \d+-\d+€$/.test(ca.body.note) && ca.body.consentPrivacy === true && !ca.body.contactOnly, JSON.stringify(ca && ca.body));
 	check('calcolatore: navigazione a /thank-you/', (await ev('location.pathname')) === '/thank-you/', await ev('location.pathname'));
 	await waitTy();
-	const lg = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var vis=function(el){ return !!el && el.offsetParent!==null; }; return JSON.stringify({ wa: vis(m.querySelector('[data-ty-wa]')), grid: vis(m.querySelector('.ty__grid')), coupon: (m.querySelector('[data-val=coupon]')||{}).textContent, email: (m.querySelector('[data-val=email]')||{}).textContent, input: (m.querySelector('#ty-email')||{}).value }); })()`));
-	check('thank-you dal calcolatore: vista di prima (riepilogo con coupon, signup con email), senza WhatsApp', !lg.wa && lg.grid && /-30/.test(lg.coupon || '') && lg.email === 'qa-calc@example.com' && lg.input === 'qa-calc@example.com', JSON.stringify(lg));
+	const lg = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var vis=function(el){ return !!el && el.offsetParent!==null; }; return JSON.stringify({ wa: vis(m.querySelector('[data-ty-wa]')), grid: vis(m.querySelector('.ty__grid')), coupon: !!m.querySelector('[data-val=coupon], .ty__coupon'), email: (m.querySelector('[data-val=email]')||{}).textContent, input: (m.querySelector('#ty-email')||{}).value }); })()`));
+	check('thank-you dal calcolatore: vista di prima (riepilogo, signup con email), senza WhatsApp e senza riga coupon', !lg.wa && lg.grid && !lg.coupon && lg.email === 'qa-calc@example.com' && lg.input === 'qa-calc@example.com', JSON.stringify(lg));
 
 	const ko = checks.filter(c => !c[1]).length;
 	console.log(ko ? 'ESITO: ' + ko + ' controlli falliti su ' + checks.length : 'ESITO: verde (' + checks.length + ' controlli)');

@@ -4,7 +4,7 @@
  *  - callback (default): lead lasciato col solo cellulare, dati {fase:'contatto', landing, tipoPulizia, tipoCasa}.
  *    Il pulsante WhatsApp riceve il testo precompilato col tipo di pulizia; al clic parte marketing_click_whatsapp
  *    {landing, cta_position:'thank_you'}. Senza dati (apertura diretta, ricarica) resta valido col testo generico.
- *  - legacy: dati con email o coupon (form atomico del calcolatore, {email, coupon}): riepilogo della richiesta (le righe
+ *  - legacy: dati con email (form atomico del calcolatore, {email}): riepilogo della richiesta (le righe
  *    senza dato restano nascoste) e signup precompilato. "Crea account" spara marketing_thankyou_create_account_click
  *    {cta_position:'thank-you'} e porta al signup dell'app con ?email=; Google va al signup senza prefill.
  */
@@ -17,7 +17,7 @@
 	var data = {};
 	try { data = JSON.parse(sessionStorage.getItem('tp_thankyou') || '{}') || {}; } catch (e) { data = {}; }
 
-	var legacy = !!(data.coupon || data.email);
+	var legacy = !!data.email;
 	main.querySelectorAll('[data-ty-view]').forEach(function (el) {
 		el.hidden = el.getAttribute('data-ty-view') !== (legacy ? 'legacy' : 'callback');
 	});
@@ -37,7 +37,6 @@
 		var val = main.querySelector('[data-val="' + k + '"]');
 		if (row && val && data[k]) { val.textContent = data[k]; row.hidden = false; }
 	});
-	if (data.coupon) { var c = main.querySelector('[data-val="coupon"]'); if (c) c.textContent = data.coupon; }
 
 	var form = main.querySelector('[data-ty-form]');
 	var input = form ? form.querySelector('input[name="email"]') : null;

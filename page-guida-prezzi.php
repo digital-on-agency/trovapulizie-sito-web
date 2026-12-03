@@ -123,7 +123,7 @@ $form_args = array(
 		),
 	) );
 
-	// Calcolatore: stesso componente e stessa formula delle landing. Senza coupon: la guida non promette nulla di nuovo.
+	// Calcolatore: stesso componente e stessa formula delle landing. La guida non promette nulla di nuovo.
 	$coef = tp_sgrosso_coef();
 	get_template_part( 'template-parts/sgrosso-estimator', null, array(
 		'eyebrow'       => 'CALCOLA LA STIMA',
@@ -136,7 +136,6 @@ $form_args = array(
 		'coef'          => $coef,
 		'result_label'  => 'STIMA INDICATIVA',
 		'cta_title'     => 'Ricevi il preventivo esatto',
-		'coupon_amount' => '',
 		'cta_label'     => 'Ricevi il preventivo',
 		'note'          => 'Prezzo indicativo. Quello fisso, senza sorprese, lo confermiamo dopo il sopralluogo gratuito.',
 		'landing'       => $landing,

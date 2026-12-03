@@ -14,7 +14,7 @@ Decisioni, PRD e ticket nel vault: `clients/trovapulizie/projects/sito-web/adr/A
 | `inc/sgrosso-variants.php` | testi di default per variante (eyebrow, H1, title, description, H2 di sezione, prima FAQ, immagine hero, scenario) e `tp_sg_text()` |
 | `header-landing.php` + `template-parts/head.php` | testata delle landing (promo bar, navbar senza menu, telefono, CTA con testo corto sotto soglia); `head.php` e' condiviso con `header.php` |
 | `template-parts/lead-form.php` + `assets/js/lead-form.js` | form a un campo (cellulare), form atomico (calcolatore) e form B2B, chiamate dirette all'API |
-| `template-parts/trust-bar.php`, `comparison.php`, `scenario-tabs.php` (+ `scenario-tabs.js`), `steps-cards.php`, `sgrosso-estimator.php` (+ `sgrosso-estimator.js`), `coupon-band.php`, `cta-form.php` | sezioni proprie della landing |
+| `template-parts/trust-bar.php`, `comparison.php`, `scenario-tabs.php` (+ `scenario-tabs.js`), `steps-cards.php`, `sgrosso-estimator.php` (+ `sgrosso-estimator.js`), `cta-form.php` | sezioni proprie della landing |
 | `template-parts/reviews-marquee.php` (`layout: grid`, `card: stars`), `faq-accordion.php`, `sticky-cta.php` (`variant: dual`, `data-watch`) | componenti della Home riusati con nuovi `$args` |
 | `page-thank-you.php` + `assets/js/thank-you.js` | thank-you con due viste (callback con WhatsApp, vista di prima per il calcolatore), noindex e fuori sitemap |
 | `inc/tracking.php` + `assets/js/tp-track.js` | iubenda, GTM, Clarity, helper dataLayer (tutto il tema) |
@@ -23,7 +23,7 @@ Decisioni, PRD e ticket nel vault: `clients/trovapulizie/projects/sito-web/adr/A
 ## Campi (scheda "Landing Sgrosso — Sezioni", prefisso `sg_`)
 
 Variante, Testata, Hero, Form, Trust bar, Confrontiamo, Quando serve, Come funziona, Quanto costa, Recensioni e
-coupon, FAQ, CTA finale. Regola unica: campo vuoto = default (della variante o del live), campo compilato vince.
+FAQ, CTA finale (il coupon "-30 euro" e la sua banda sono stati tolti con TICKET-162: nessun campo li riporta). Regola unica: campo vuoto = default (della variante o del live), campo compilato vince.
 Theme Options: Integrazioni (`tp_api_base`; `tp_here_key` non e' piu' usata dal form), Tracking (GTM, iubenda, Clarity).
 
 ## Form lead: contratto
@@ -55,7 +55,12 @@ orari di servizio" e il pulsante "Mandaci 2 foto e i m² su WhatsApp" verso `wa.
 appena chiesto un preventivo per <tipo di pulizia>: ecco le foto e i metri quadri." (senza dati il testo e' generico);
 al clic parte `marketing_click_whatsapp {landing, cta_position:'thank_you'}`. Nessun form di dettagli, nessun coupon,
 nessun riepilogo, nessuna card account. Vista **legacy**, solo per chi arriva dal form atomico del calcolatore (dati con
-email o coupon): riepilogo, tre passi e card "Crea l'account" come prima.
+email): riepilogo (senza riga coupon), tre passi e card "Crea l'account".
+
+Promesse di risposta: ogni "entro 1 ora" e seguito da "negli orari di servizio" (landing, thank-you, meta description della
+thank-you). Le fasce promo di default sono "Sopralluogo gratuito · senza impegno" (desktop) e "Sopralluogo gratuito" (mobile).
+I campi Carbon di testo (`sg_promo_*`, `ty_promo_*`, `ty_text`, `sg_hiw_steps`, `sg_cta_bullets`) se compilati con il vecchio testo
+lo riportano: `tools/qa-no-coupon.js` lo segnala sulla pagina vera.
 
 Valori delle opzioni e chiavi di `datiPulizia` sono quelli esatti del backend (`typecast:false`): non rinominarli.
 Honeypot `website` compilato = risposta ok senza record (usato dai test). CORS: l'allowlist del backend accetta

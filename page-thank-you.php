@@ -7,8 +7,8 @@
  *  - callback (default, anche senza dati): lead lasciato col solo cellulare dal form delle landing Sgrosso
  *    (SPEC-form-sgrosso-un-campo, TICKET-159). Conferma "Ti richiamiamo entro 1 ora negli orari di servizio" e pulsante
  *    WhatsApp con testo precompilato (tipo di pulizia) per mandare foto e metri quadri. Nessun form di dettagli, nessun
- *    coupon, nessun riepilogo.
- *  - legacy: lead arrivato dal calcolatore (form atomico, con email e coupon): riepilogo della richiesta, tre passi
+ *    riepilogo.
+ *  - legacy: lead arrivato dal calcolatore (form atomico, con email): riepilogo della richiesta, tre passi
  *    successivi e card "Crea l'account" che porta al signup dell'app con l'email precompilata (Figma 4418:922, TICKET-42).
  * noindex e fuori dalla sitemap (functions.php). Testata delle landing con la CTA verso la landing Sgrosso.
  *
@@ -27,8 +27,8 @@ $wa_link = $wa ? $wa['link'] : '';
 $wa_base = $wa ? preg_replace( '/\?.*$/', '', $wa['link'] ) : '';
 
 get_header( 'landing', array(
-	'promo_desktop' => $t( 'ty_promo_desktop', 'Sopralluogo gratuito · -30€ sul primo lavoro · ti rispondiamo entro 1 ora' ),
-	'promo_mobile'  => $t( 'ty_promo_mobile', 'Sopralluogo gratuito · -30€ sul primo lavoro' ),
+	'promo_desktop' => $t( 'ty_promo_desktop', 'Sopralluogo gratuito · senza impegno' ),
+	'promo_mobile'  => $t( 'ty_promo_mobile', 'Sopralluogo gratuito' ),
 	'links'         => array(),
 	'phone_label'   => $t( 'ty_phone', '06 9151 6075' ),
 	'phone_href'    => 'tel:' . preg_replace( '/\D+/', '', $t( 'ty_phone', '06 9151 6075' ) ),
@@ -43,7 +43,7 @@ get_header( 'landing', array(
 		<p class="ty__badge"><?php echo esc_html( $t( 'ty_badge', 'RICHIESTA RICEVUTA' ) ); ?></p>
 		<h1><?php echo nl2br( esc_html( $t( 'ty_title', "Richiesta ricevuta\nCi pensiamo noi" ) ) ); ?></h1>
 		<p class="ty__lead" data-ty-view="callback">Ti richiamiamo entro 1 ora negli orari di servizio.</p>
-		<p class="ty__lead" data-ty-view="legacy" hidden><?php echo esc_html( $t( 'ty_text', "Ti scriviamo entro 1 ora con i prossimi passi. Intanto crea l'account: segui la richiesta, ricevi i preventivi e parli col team da un unico posto." ) ); ?></p>
+		<p class="ty__lead" data-ty-view="legacy" hidden><?php echo esc_html( $t( 'ty_text', "Ti scriviamo entro 1 ora negli orari di servizio con i prossimi passi. Intanto crea l'account: segui la richiesta, ricevi i preventivi e parli col team da un unico posto." ) ); ?></p>
 
 		<div class="ty__card ty__wa" data-ty-view="callback">
 			<div>
@@ -62,14 +62,13 @@ get_header( 'landing', array(
 						<div class="ty__row" data-row="zona" hidden><dt>Zona / CAP</dt><dd data-val="zona"></dd></div>
 						<div class="ty__row" data-row="tipoCasa" hidden><dt>Tipo di casa</dt><dd data-val="tipoCasa"></dd></div>
 						<div class="ty__row" data-row="email" hidden><dt>Email</dt><dd data-val="email"></dd></div>
-						<div class="ty__row"><dt>Coupon</dt><dd class="ty__coupon" data-val="coupon"><?php echo esc_html( $t( 'ty_coupon', '-30€ sul primo lavoro' ) ); ?></dd></div>
 					</dl>
 				</div>
 				<hr class="ty__divider">
 				<div>
 					<h3 class="ty__card-title ty__card-title--sm">Cosa succede ora</h3>
 					<ol class="ty__steps">
-						<li><span class="ty__step-n">1</span><span><b>Ti contattiamo entro 1 ora</b><span>Ti scriviamo per email o WhatsApp e fissiamo il sopralluogo.</span></span></li>
+						<li><span class="ty__step-n">1</span><span><b>Ti contattiamo entro 1 ora negli orari di servizio</b><span>Ti scriviamo per email o WhatsApp e fissiamo il sopralluogo.</span></span></li>
 						<li><span class="ty__step-n">2</span><span><b>Sopralluogo gratuito</b><span>Vediamo la casa, senza impegno e senza costi.</span></span></li>
 						<li><span class="ty__step-n">3</span><span><b>Preventivo a prezzo fisso</b><span>Concordiamo tempi e prezzo, confermato dopo la visita.</span></span></li>
 					</ol>
