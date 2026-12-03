@@ -3,10 +3,11 @@
 //   - schede di "Preventivi a confronto" -> #quanto-costa (link vero, area di tocco su tutta la scheda, da tastiera)
 //   - stelle della hero -> #recensioni
 //   - CTA "Sopralluogo gratuito" della testata (sotto 1024 px): form non visibile -> scorre a #form; form visibile ->
-//     focus sul primo campo del passo corrente e classe .is-attention per al massimo 1,2 s
+//     focus sul campo cellulare e classe .is-attention per al massimo 1,2 s
 //   - prefers-reduced-motion: scorrimento senza animazione ed evidenziamento statico
 //   - TICKET-85: pulsanti "Calcola il preventivo gratis" verso #quanto-costa; calcolatore -> form precompilato
-//     (tipo, mq, extra nella stima del passo 2, focus sull'indirizzo, marketing_cta_click); #form assente -> #form-bottom,
+//     (tipo di intervento, focus sul cellulare, marketing_cta_click; mq ed extra vanno nelle note e si verificano in
+//     qa-sgrosso.js); #form assente -> #form-bottom,
 //     entrambi assenti -> pulsante nascosto; ancore #prezzi e #cosa-include; #prezzi assente -> pagina in cima
 // Nessuna chiamata a /api/leads attesa: le richieste sono intercettate e fanno fallire il controllo se ne parte una.
 const { withChrome } = require('./lib/cdp');
@@ -88,18 +89,11 @@ withChrome(BIN, URL, { port: 9348, width: WIDTH, mobile: WIDTH < 800, height: WI
 		const yBefore = await ev('scrollY');
 		await click(b.x, b.y); await sleep(250);
 		const a1 = JSON.parse(await ev(`JSON.stringify({ focus: document.activeElement.name, att: document.getElementById('lead-hero').classList.contains('is-attention'), y: scrollY })`));
-		check('form visibile: focus sul primo campo del passo 1 (mq) e form evidenziato', a1.focus === 'mq' && a1.att, JSON.stringify(a1));
+		check('form visibile: focus sul cellulare (unico campo) e form evidenziato', a1.focus === 'cellulare' && a1.att, JSON.stringify(a1));
 		const anim = await ev(`getComputedStyle(document.getElementById('lead-hero')).animationName`);
 		check('evidenziamento animato (nessun riduci movimento)', anim === 'lead-attention', anim);
 		await sleep(1300);
 		check('evidenziamento rimosso entro 1,2 s', !(await ev(`document.getElementById('lead-hero').classList.contains('is-attention')`)));
-		// passo 2
-		await ev(`(function(){ var f=document.getElementById('lead-hero'); function set(n,v){ var e=f.querySelector('[name="'+n+'"]'); e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); } set('mq','80'); set('indirizzo','Via Tuscolana 118, Roma'); f.requestSubmit(); return 'ok'; })()`);
-		await sleep(500);
-		await ev(`document.activeElement.blur()`);
-		b = await rectOf('.landing-nav__cta--short');
-		await click(b.x, b.y); await sleep(250);
-		check('form visibile al passo 2: focus sul primo campo del passo corrente (nome)', (await ev('document.activeElement.name')) === 'nome', await ev('document.activeElement.name'));
 	} else {
 		check('testata desktop: visibile solo la CTA lunga, nascosta quella corta', vis.short === 'none' && vis.full !== 'none', JSON.stringify(vis));
 	}
@@ -147,18 +141,10 @@ withChrome(BIN, URL, { port: 9348, width: WIDTH, mobile: WIDTH < 800, height: WI
 	const bk = await centerOn('[data-calc-book]');
 	const bkVis = await ev(`!document.querySelector('[data-calc-book]').hidden`);
 	await click(bk.x, bk.y); await settle();
-	const pf = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); var c=f.querySelector('input[name=tipoPulizia]:checked'); return JSON.stringify({ tipo: c && c.getAttribute('data-label'), mq: f.querySelector('[name=mq]').value, focus: document.activeElement.name, hash: location.hash, top: Math.round(document.getElementById('form').getBoundingClientRect().top), nav: document.querySelector('.landing-nav').getBoundingClientRect().height, ev: window.dataLayer.filter(function(x){ return x.event === 'marketing_cta_click'; }) }); })()`));
+	const pf = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); var c=f.querySelector('input[name=tipoPulizia]'); return JSON.stringify({ tipo: c && c.getAttribute('data-label'), key: c && c.value, focus: document.activeElement.name, hash: location.hash, top: Math.round(document.getElementById('form').getBoundingClientRect().top), nav: document.querySelector('.landing-nav').getBoundingClientRect().height, ev: window.dataLayer.filter(function(x){ return x.event === 'marketing_cta_click'; }) }); })()`));
 	check('calcolatore: il pulsante di prenotazione e visibile accanto all invio per sola email', bkVis && secondary);
-	check('"Prenota il sopralluogo con questi dati": scorre a #form, passo 1 con tipo e 120 mq, focus sull indirizzo', pf.hash === '#form' && pf.tipo === 'Fine affitto' && pf.mq === '120' && pf.focus === 'indirizzo' && Math.abs(pf.top - pf.nav) <= 24, JSON.stringify(pf));
+	check('"Prenota il sopralluogo con questi dati": scorre a #form, tipo Fine affitto nel form, focus sul cellulare', pf.hash === '#form' && pf.tipo === 'Fine affitto' && pf.key === 'fine-affitto' && pf.focus === 'cellulare' && Math.abs(pf.top - pf.nav) <= 24, JSON.stringify(pf));
 	check('evento marketing_cta_click {landing, cta_position:calcolatore}', pf.ev.length === 1 && pf.ev[0].landing === 'sgrosso-casa' && pf.ev[0].cta_position === 'calcolatore', JSON.stringify(pf.ev));
-	const est = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); function set(n,v){ var e=f.querySelector('[name="'+n+'"]'); e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); } set('indirizzo','Via Tuscolana 118, Roma'); f.requestSubmit(); var root=document.querySelector('[data-estimator]'); var c={ base: parseFloat(root.getAttribute('data-base')), perMq: parseFloat(root.getAttribute('data-per-mq')), extraMin: parseFloat(root.getAttribute('data-extra-min')), extraMax: parseFloat(root.getAttribute('data-extra-max')), maxMult: parseFloat(root.getAttribute('data-max-mult')) }; var e2=window.tpStimaSgrosso(120, 2, c); var e0=window.tpStimaSgrosso(120, 0, c); return JSON.stringify({ line: f.querySelector('[data-estimate-line]').textContent, exp2: 'Stima indicativa: ' + e2.min + '-' + e2.max + ' euro', exp0: 'Stima indicativa: ' + e0.min + '-' + e0.max + ' euro' }); })()`));
-	check('la stima del passo 2 usa gli extra del calcolatore (120 mq, 2 extra)', est.line === est.exp2 && est.line !== est.exp0, JSON.stringify(est));
-	// dal passo 2, un nuovo uso del calcolatore riporta al passo 1 con i dati nuovi
-	await ev(`(function(){ var root=document.querySelector('[data-estimator]'); var r=root.querySelector('input[name=mq]'); r.value=60; r.dispatchEvent(new Event('input',{bubbles:true})); return 'ok'; })()`);
-	await sleep(1000);
-	const bk2 = await centerOn('[data-calc-book]'); await click(bk2.x, bk2.y); await settle();
-	const back1 = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); return JSON.stringify({ step: f.querySelector('[data-step]:not([hidden])').getAttribute('data-step'), mq: f.querySelector('[name=mq]').value, ind: f.querySelector('[name=indirizzo]').value }); })()`));
-	check('prefill con il form al passo 2: torna al passo 1 con i metri quadri aggiornati e l indirizzo intatto', back1.step === '1' && back1.mq === '60' && back1.ind === 'Via Tuscolana 118, Roma', JSON.stringify(back1));
 	check('nessuna chiamata a /api/leads dal calcolatore verso il form', apiCalls.length === 0, apiCalls.join(' | '));
 
 	// Ancore #prezzi e #cosa-include, #form assente, nessun form
@@ -168,8 +154,8 @@ withChrome(BIN, URL, { port: 9348, width: WIDTH, mobile: WIDTH < 800, height: WI
 	await ev(`(function(){ var st=document.createElement('style'); st.textContent='html{scroll-behavior:auto !important}'; document.head.appendChild(st); return 'ok'; })()`);
 	const bkB = await centerOn('[data-calc-book]');
 	await click(bkB.x, bkB.y); await settle();
-	const fb = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-bottom'); return JSON.stringify({ hash: location.hash, mq: f.querySelector('[name=mq]').value, focus: document.activeElement.id, hidden: document.querySelector('[data-calc-book]').hidden }); })()`));
-	check('#form assente: il pulsante usa #form-bottom (scorre, precompila, focus sull indirizzo)', fb.hash === '#form-bottom' && fb.mq === '100' && fb.focus === 'lead-bottom-indirizzo' && !fb.hidden, JSON.stringify(fb));
+	const fb = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-bottom'); return JSON.stringify({ hash: location.hash, key: f.querySelector('[name=tipoPulizia]').value, focus: document.activeElement.id, hidden: document.querySelector('[data-calc-book]').hidden }); })()`));
+	check('#form assente: il pulsante usa #form-bottom (scorre, precompila il tipo di default del calcolatore, focus sul cellulare)', fb.hash === '#form-bottom' && fb.key === 'post-ristrutturazione' && fb.focus === 'lead-bottom-cellulare' && !fb.hidden, JSON.stringify(fb));
 	await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: hook.result.identifier });
 	hook = await send('Page.addScriptToEvaluateOnNewDocument', { source: idsGone(['form', 'form-bottom']) });
 	await send('Page.navigate', { url: URL.split('#')[0] }); await sleep(4000);

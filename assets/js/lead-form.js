@@ -1,25 +1,23 @@
 /**
- * Modulo lead delle landing (ADR-004, TICKET-40/41/46). Nessuna libreria.
+ * Modulo lead delle landing (ADR-004, TICKET-40/41/46; form a un campo da SPEC-form-sgrosso-un-campo, TICKET-158).
+ * Nessuna libreria.
  *
- * Form in tre passi [data-lead-form] (template-parts/lead-form.php), stesso contratto della SPA
- * (front-end/src/lib/marketing/leads.ts, SPEC-landing-sgrosso §2), con l'ordine di
- * SPEC-landing-sgrosso-conversione-mobile (TICKET-83):
- *   passo 1  La casa    nessuna chiamata: tipo di intervento, metri quadri, indirizzo
- *   passo 2  Contatto   POST  {api}/api/leads                          contactOnly:true  -> {contattoId, token}
- *                       POST  {api}/api/leads/:contattoId/opportunita  token             -> {opportunitaId, token}
- *                       al contatto scatta preventivo_sgrosso_submitted {fase:'contatto'} (conversione Ads)
- *   passo 3  Dettagli   facoltativo: PATCH {api}/api/leads/:opportunitaId  token, step:3, final:true, foto
- *                       (innesca il PDF); "Salta" porta alla thank-you senza chiamate
+ * Form a un campo [data-lead-form] (template-parts/lead-form.php), stesso contratto della SPA
+ * (front-end/src/lib/marketing/leads.ts, SPEC-landing-sgrosso §2). Il visitatore lascia il solo cellulare:
+ *   POST  {api}/api/leads                          contactOnly:true, telefono, zona "Da definire al telefono",
+ *                                                  consentPrivacy:true, consentMarketing:false -> {contattoId, token}
+ *   POST  {api}/api/leads/:contattoId/opportunita  token, tipo di pulizia della landing in datiPulizia, note con
+ *                                                  l'etichetta del tipo e "form un campo"      -> {opportunitaId, token}
+ * Al primo invio valido scatta una sola volta preventivo_sgrosso_submitted {landing, cta_position, tipoPulizia,
+ * fase:'contatto'} (conversione Ads), poi sessionStorage tp_thankyou e navigazione a /thank-you/. Se la seconda chiamata
+ * fallisce il Contatto resta e il visitatore va comunque alla thank-you; se fallisce la prima compare l'errore con
+ * WhatsApp e fisso, senza evento, e un secondo invio non duplica un Contatto gia' creato.
  * Form atomico [data-lead-atomic] (calcolatore): POST {api}/api/leads con email, zona e note gia' nei campi.
  * Form B2B a un passo [data-lead-b2b] (landing Pulizie commerciali, SPEC-landing-sgrosso-commerciale §2): POST
  * {api}/api/leads con tipo b2b, telefono fisso o cellulare, zona, note = tipo di attivita', superficieMq facoltativa;
  * al 201 la card mostra la conferma al posto dei campi (nessuna thank-you) ed emette marketing_form_submit.
- * Eventi dataLayer via tpTrack (tp-track.js): preventivo_sgrosso_step {step, step_name casa|contatto, landing,
- * cta_position, tipoPulizia}, preventivo_sgrosso_submitted {..., fase:'contatto'}, marketing_form_submit {landing,
- * form:'dettagli'}. Poi sessionStorage tp_thankyou e navigazione a /thank-you/.
  *
- * Base URL dell'API in data-api sul form (Theme Options > Integrazioni); chiave HERE in data-here-key sull'input
- * indirizzo: vuota = campo di testo semplice.
+ * Base URL dell'API in data-api sul form (Theme Options > Integrazioni).
  *
  * [ATTENZIONE] Valori delle opzioni e chiavi di datiPulizia sono quelli esatti del backend (typecast:false):
  * li legge dal DOM, non li riscrive. Il campo honeypot `website` compilato fa rispondere ok senza creare nulla.
@@ -30,9 +28,8 @@
 	var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 	var KNOWN_FAKE = { '3123456789': 1, '3123456780': 1, '3216549870': 1, '3000000000': 1 };
 	var MSG_GENERIC = 'Invio non riuscito, riprova o chiamaci direttamente.';
-	var MSG_PHOTOS = 'Le foto sono troppo pesanti: prova a rimuoverne qualcuna o riducine il numero.';
-	var MAX_PHOTOS = 5;
-	var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+	var ZONA_DA_DEFINIRE = 'Da definire al telefono';
+	var MQ_MIN = 10, MQ_MAX = 500; // limiti dei metri quadri del calcolatore, per il precompilato
 	var THANK_YOU = '/thank-you/';
 
 	function track(name, params) { if (window.tpTrack) window.tpTrack(name, params); }
@@ -55,7 +52,7 @@
 				if (res.ok) return json;
 				var err = new Error(json && json.message ? json.message : 'HTTP ' + res.status);
 				err.status = res.status;
-				err.shown = res.status === 400 ? err.message : (res.status === 413 ? MSG_PHOTOS : MSG_GENERIC);
+				err.shown = res.status === 400 ? err.message : MSG_GENERIC;
 				throw err;
 			});
 		}, function () {
@@ -145,231 +142,28 @@
 		window.location.href = THANK_YOU;
 	}
 
-	/* ---- Foto: compressione lato client ---------------------------------------------------------- */
-	function fileToPhoto(file) {
-		return new Promise(function (resolve) {
-			var done = function (blob, type, name) {
-				var r = new FileReader();
-				r.onload = function () { var s = String(r.result); resolve({ filename: name, contentType: type, base64: s.slice(s.indexOf(',') + 1) }); };
-				r.onerror = function () { resolve(null); };
-				r.readAsDataURL(blob);
-			};
-			if (!('createImageBitmap' in window)) { done(file, file.type, file.name); return; }
-			createImageBitmap(file).then(function (bmp) {
-				var max = 1600, w = bmp.width, h = bmp.height;
-				var scale = Math.min(1, max / Math.max(w, h));
-				var c = document.createElement('canvas');
-				c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-				c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-				c.toBlob(function (blob) {
-					if (!blob || blob.size >= file.size) done(file, file.type, file.name);
-					else done(blob, 'image/jpeg', file.name.replace(/\.[^.]+$/, '') + '.jpg');
-				}, 'image/jpeg', 0.8);
-			}).catch(function () { done(file, file.type, file.name); });
-		});
-	}
-
-	/* ---- Autocomplete indirizzo (HERE Autosuggest, come la SPA) ---------------------------------- */
-	function initAutocomplete(input) {
-		var key = input.getAttribute('data-here-key');
-		var list = document.getElementById(input.getAttribute('aria-controls') || '');
-		if (!key || !list) return;
-		var timer = null, ctrl = null, items = [], active = -1;
-
-		function close() { list.hidden = true; list.innerHTML = ''; items = []; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
-		function render() {
-			list.innerHTML = '';
-			items.forEach(function (label, i) {
-				var li = document.createElement('li');
-				li.id = list.id + '-' + i; li.setAttribute('role', 'option'); li.textContent = label;
-				li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(i); });
-				list.appendChild(li);
-			});
-			list.hidden = items.length === 0;
-			input.setAttribute('aria-expanded', items.length ? 'true' : 'false');
-		}
-		function highlight(i) {
-			active = i;
-			Array.prototype.forEach.call(list.children, function (li, j) {
-				li.setAttribute('aria-selected', j === i ? 'true' : 'false');
-				if (j === i) input.setAttribute('aria-activedescendant', li.id);
-			});
-		}
-		function choose(i) { if (items[i]) { input.value = items[i]; input.dispatchEvent(new Event('input', { bubbles: true })); } close(); }
-		function search(q) {
-			if (ctrl) ctrl.abort();
-			ctrl = new AbortController();
-			var url = 'https://autosuggest.search.hereapi.com/v1/autosuggest?q=' + encodeURIComponent(q) + '&apiKey=' + encodeURIComponent(key) + '&in=bbox:6.6,35.5,18.5,47.1&limit=6&lang=it';
-			fetch(url, { signal: ctrl.signal }).then(function (r) { return r.ok ? r.json() : { items: [] }; }).then(function (data) {
-				items = (data.items || []).map(function (it) { return it.address && it.address.label ? it.address.label : (it.title || ''); }).filter(Boolean);
-				render();
-			}).catch(function () { /* rete o abort: il campo resta testo libero */ });
-		}
-		input.addEventListener('input', function () {
-			var q = input.value.trim();
-			clearTimeout(timer);
-			if (q.length < 3) { close(); return; }
-			timer = setTimeout(function () { search(q); }, 300);
-		});
-		input.addEventListener('keydown', function (e) {
-			if (list.hidden) return;
-			if (e.key === 'ArrowDown') { e.preventDefault(); highlight((active + 1) % items.length); }
-			else if (e.key === 'ArrowUp') { e.preventDefault(); highlight((active - 1 + items.length) % items.length); }
-			else if (e.key === 'Enter') { if (active >= 0) { e.preventDefault(); choose(active); } }
-			else if (e.key === 'Escape') { close(); }
-		});
-		input.addEventListener('blur', function () { setTimeout(close, 120); });
-	}
-
-	/* ---- Form in tre passi ---------------------------------------------------------------------- */
-	function initMultiStep(form) {
+	/* ---- Form a un campo (landing Sgrosso) ------------------------------------------------------- */
+	// Il lead nasce al primo invio valido con le due chiamate di sempre: POST /api/leads (contactOnly) e POST
+	// /api/leads/:contattoId/opportunita. Solo cellulare: niente nome, niente email, zona "Da definire al telefono".
+	function initOneField(form) {
 		var landing = form.getAttribute('data-landing') || '';
 		var ctaPosition = form.getAttribute('data-cta-position') || 'hero';
-		var steps = Array.prototype.slice.call(form.querySelectorAll('[data-step]'));
-		var submitBtn = form.querySelector('[data-submit]');
-		var backBtn = form.querySelector('[data-back]');
-		var skipBtn = form.querySelector('[data-skip]');
-		var labels = []; try { labels = JSON.parse(submitBtn.getAttribute('data-labels') || '[]'); } catch (e) {}
-		var stepNames = ['casa', 'contatto', 'dettagli'];
-		var stepLabels = ['La casa', 'Contatto', 'Dettagli'];
-		var MQ_MIN = 10, MQ_MAX = 500;
-		var fired = {};
-		var state = { step: 1, contattoId: '', contattoToken: '', opportunitaId: '', opportunitaToken: '', photos: [], levelTouched: false, extra: 0 };
+		var fired = false;
+		var state = { contattoId: '', contattoToken: '', opportunitaId: '', opportunitaToken: '', mq: 0, extra: 0 };
+		var tipi = {};
+		try { tipi = JSON.parse(form.getAttribute('data-tipi') || '{}') || {}; } catch (e) {}
 
-		var levels = {};
-		try { levels = JSON.parse((form.querySelector('[data-sporco-levels]') || {}).textContent || '{}'); } catch (e) {}
-		var levelKeys = Object.keys(levels);
-		var range = form.querySelector('input[name="livelloSporcoIdx"]');
-		var hiddenLevel = form.querySelector('input[name="livelloSporco"]');
-		if (range && levelKeys.length) {
-			var syncLevel = function () {
-				var k = levelKeys[Math.min(levelKeys.length - 1, Math.max(0, parseInt(range.value, 10) || 0))];
-				if (hiddenLevel) hiddenLevel.value = k;
-				var t = form.querySelector('[data-sporco-title]'), s = form.querySelector('[data-sporco-sub]');
-				if (t) t.textContent = levels[k][0];
-				if (s) s.textContent = levels[k][1];
-				range.setAttribute('aria-valuetext', levels[k][0]);
-			};
-			range.addEventListener('input', function () { state.levelTouched = true; syncLevel(); });
-			syncLevel();
-		}
-
-		var addrInput = form.querySelector('input[name="indirizzo"]');
-		if (addrInput) initAutocomplete(addrInput);
-
-		var fileInput = form.querySelector('input[name="foto"]');
-		var photoList = form.querySelector('[data-photo-list]');
-		function renderPhotos() {
-			if (!photoList) return;
-			photoList.innerHTML = '';
-			state.photos.forEach(function (p, i) {
-				var li = document.createElement('li');
-				var img = document.createElement('img'); img.src = 'data:' + p.contentType + ';base64,' + p.base64; img.alt = p.filename;
-				var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'lead-form__photo-remove'; rm.setAttribute('aria-label', 'Rimuovi ' + p.filename); rm.textContent = '×';
-				rm.addEventListener('click', function () { state.photos.splice(i, 1); renderPhotos(); });
-				li.appendChild(img); li.appendChild(rm); photoList.appendChild(li);
-			});
-		}
-		if (fileInput) {
-			fileInput.addEventListener('change', function () {
-				var files = Array.prototype.slice.call(fileInput.files || []);
-				fileInput.value = '';
-				setError(form, 'foto', '');
-				var accepted = [];
-				for (var i = 0; i < files.length; i++) {
-					var f = files[i];
-					if (state.photos.length + accepted.length >= MAX_PHOTOS) { setError(form, 'foto', 'Massimo ' + MAX_PHOTOS + ' foto.'); break; }
-					if (f.type.indexOf('image/') !== 0) { setError(form, 'foto', 'Solo immagini.'); continue; }
-					if (f.size > MAX_PHOTO_BYTES) { setError(form, 'foto', '"' + f.name + '" supera i 5MB.'); continue; }
-					accepted.push(f);
-				}
-				if (!accepted.length) return;
-				form.classList.add('is-compressing');
-				Promise.all(accepted.map(fileToPhoto)).then(function (photos) {
-					photos.forEach(function (p) { if (p) state.photos.push(p); });
-					renderPhotos();
-				}).finally(function () { form.classList.remove('is-compressing'); });
-			});
-		}
-
-		function tipoPulizia() { return checked(form, 'tipoPulizia'); }
-		function tipoPuliziaLabel() { var el = form.querySelector('input[name="tipoPulizia"]:checked'); return el ? (el.getAttribute('data-label') || el.value) : ''; }
+		function tipoPulizia() { return val(form, 'tipoPulizia'); }
+		function tipoPuliziaLabel() { var el = form.querySelector('input[name="tipoPulizia"]'); return el ? (el.getAttribute('data-label') || el.value) : ''; }
 		function telefono() { var pf = val(form, 'prefisso'); return pf + localPhone(pf, val(form, 'cellulare')); }
-		function mqValue() { var v = val(form, 'mq'); return /^\d+$/.test(v) ? parseInt(v, 10) : NaN; }
 
-		function datiPulizia(step, completo) {
-			var d = {
-				tipoPulizia: tipoPulizia(),
-				tipoAppartamento: checked(form, 'tipoAppartamento') || undefined,
-				mq: val(form, 'mq') || undefined,
-				indirizzo: val(form, 'indirizzo'),
-				pavimento: checked(form, 'pavimento') || undefined,
-				bagni: val(form, 'bagni') || undefined,
-				arredata: checked(form, 'arredata') || undefined,
-				livello_sporco: step === 3 && state.levelTouched && hiddenLevel ? hiddenLevel.value || undefined : undefined, // il valore predefinito del cursore non e' una risposta
-				urgenza: checked(form, 'urgenza') || undefined,
-				_step: step,
-				_completo: completo
-			};
-			Object.keys(d).forEach(function (k) { if (d[k] === undefined) delete d[k]; });
-			return d;
-		}
-		function note(completo) {
-			var mq = val(form, 'mq');
-			var parts = [tipoPuliziaLabel(), checked(form, 'tipoAppartamento'), mq ? mq + 'mq' : ''].filter(Boolean);
-			var base = parts.join(' · ') || 'Sgrosso casa';
-			return completo ? base : base + ' (form non completato)';
+		function note() {
+			var parts = [tipoPuliziaLabel() || 'Sgrosso casa', 'form un campo'];
+			if (state.mq) parts.push(state.mq + 'mq (calcolatore)');
+			if (state.extra) parts.push(state.extra + ' extra');
+			return parts.join(' · ');
 		}
 
-		// Stima indicativa del passo 2 con la formula unica del calcolatore (window.tpSgrossoStima, sgrosso-estimator.js):
-		// se il modulo manca o non restituisce un risultato la riga resta nascosta e il passo funziona uguale.
-		function renderEstimate() {
-			var box = form.querySelector('[data-estimate]'), line = form.querySelector('[data-estimate-line]');
-			if (!box || !line) return;
-			var s = null;
-			try { if (typeof window.tpSgrossoStima === 'function') s = window.tpSgrossoStima(mqValue(), state.extra); } catch (e) { s = null; }
-			if (!s || !isFinite(s.min) || !isFinite(s.max)) { box.hidden = true; line.textContent = ''; return; }
-			line.textContent = 'Stima indicativa: ' + s.min + '-' + s.max + ' euro';
-			box.hidden = false;
-		}
-
-		function show(step) {
-			state.step = step;
-			steps.forEach(function (fs) { fs.hidden = parseInt(fs.getAttribute('data-step'), 10) !== step; });
-			var n = form.querySelector('[data-step-n]'); if (n) n.textContent = step;
-			var nm = form.querySelector('[data-step-name]'); if (nm) nm.textContent = stepLabels[step - 1];
-			Array.prototype.forEach.call(form.querySelectorAll('.lead-form__bars i'), function (bar, i) { bar.classList.toggle('is-done', i < step); });
-			if (submitBtn && labels[step - 1]) submitBtn.textContent = labels[step - 1];
-			// Dal passo 3 il lead esiste: non si torna indietro (un secondo invio del passo 2 creerebbe un duplicato).
-			if (backBtn) backBtn.hidden = step !== 2;
-			if (skipBtn) skipBtn.hidden = step !== 3;
-			clearErrors(form);
-			var cur = form.querySelector('[data-step="' + step + '"]');
-			if (step === 2) {
-				renderEstimate();
-				var first = cur.querySelector('input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"])');
-				if (first) first.focus();
-			} else if (step === 3) {
-				// Niente tastiera sul telefono: il focus va al titolo, che annuncia la conferma.
-				var title = cur.querySelector('legend'); if (title) title.focus({ preventScroll: true });
-			}
-		}
-
-		// Nel campo telefono il primo controllo del DOM e' il prefisso: il focus deve andare al numero.
-		function focusInvalid() {
-			var f = form.querySelector('.is-invalid input:not([type="hidden"])') || form.querySelector('.is-invalid select');
-			if (f) f.focus();
-		}
-
-		function validateStep1() {
-			var ok = true;
-			if (!tipoPulizia()) { setError(form, 'tipoPulizia', 'Scegli il tipo di intervento'); ok = false; }
-			var mq = mqValue();
-			if (!val(form, 'mq')) { setError(form, 'mq', 'Metri quadri obbligatori'); ok = false; }
-			else if (isNaN(mq) || mq < MQ_MIN || mq > MQ_MAX) { setError(form, 'mq', 'Inserisci un valore tra ' + MQ_MIN + ' e ' + MQ_MAX + ' mq'); ok = false; }
-			if (!val(form, 'indirizzo')) { setError(form, 'indirizzo', 'Indirizzo obbligatorio'); ok = false; }
-			return ok;
-		}
 		// Cellulare: errore specifico per i numeri italiani (con il fisso del team come link), generico per gli altri prefissi.
 		function setPhoneError() {
 			var box = form.querySelector('[data-error-for="cellulare"]');
@@ -409,35 +203,34 @@
 			}
 			if (pre) pre.addEventListener('change', function () { if (val(form, 'cellulare')) validatePhone(false); });
 		})();
-		function validateStep2() {
-			var ok = true;
-			if (!val(form, 'nome')) { setError(form, 'nome', 'Nome obbligatorio'); ok = false; }
-			if (!validatePhone(true)) ok = false;
-			if (val(form, 'email') && !EMAIL_RE.test(val(form, 'email'))) { setError(form, 'email', 'Email non valida'); ok = false; }
-			if (!isChecked(form, 'consentPrivacy')) { setError(form, 'consentPrivacy', 'Devi accettare la Privacy Policy per continuare'); ok = false; }
-			return ok;
+
+		// Errore di invio (rete, 5xx): messaggio con i due recapiti. Un 400 mostra il messaggio del server.
+		function showSendError(err) {
+			if (err && err.status === 400) { showApiError(form, err.shown); return; }
+			var box = form.querySelector('.lead-form__api-error');
+			if (!box) return;
+			box.textContent = '';
+			box.appendChild(document.createTextNode('Non siamo riusciti a inviare: riprova o scrivici su '));
+			var wa = form.getAttribute('data-wa-href');
+			if (wa) { var a = document.createElement('a'); a.href = wa; a.textContent = 'WhatsApp'; box.appendChild(a); }
+			else box.appendChild(document.createTextNode('WhatsApp'));
+			box.appendChild(document.createTextNode(' o chiamaci al '));
+			var t = document.createElement('a'); t.href = form.getAttribute('data-phone-href') || 'tel:+390691516075'; t.textContent = form.getAttribute('data-phone-label') || '06 9151 6075'; box.appendChild(t);
+			box.appendChild(document.createTextNode('.'));
+			box.hidden = false;
 		}
 
-		// Ogni evento di passo parte una volta sola per form: tornare indietro e riavanzare non lo duplica.
-		function fireStep(n) { if (fired[n]) return; fired[n] = true; track('preventivo_sgrosso_step', { step: n, step_name: stepNames[n - 1], landing: landing, cta_position: ctaPosition, tipoPulizia: tipoPulizia() || undefined }); }
-
-		// Passo 1: nessuna chiamata, nessun dato personale.
-		function submitStep1() {
-			fireStep(1);
-			show(2);
-			return Promise.resolve();
-		}
-		// Passo 2: nascono Contatto e Opportunita'. Il recapito e' acquisito col primo POST: se il secondo fallisce il
-		// Contatto resta e la conversione scatta comunque (il team lo vede in Airtable).
-		function submitStep2() {
+		// Nascono Contatto e Opportunita'. Il recapito e' acquisito col primo POST: se il secondo fallisce il Contatto
+		// resta e la conversione scatta comunque (il team lo vede in Airtable). Se il primo e' gia' riuscito (stato
+		// conservato) un secondo invio non crea un Contatto doppio.
+		function submitLead() {
 			var p = Promise.resolve();
 			if (!state.contattoId) {
 				var body = Object.assign({
-					tipo: 'b2c', nome: val(form, 'nome'), telefono: telefono(), zona: val(form, 'indirizzo'),
-					consentPrivacy: true, consentMarketing: isChecked(form, 'consentMarketing'), honeypot: val(form, 'website'),
+					tipo: 'b2c', telefono: telefono(), zona: ZONA_DA_DEFINIRE,
+					consentPrivacy: true, consentMarketing: false, honeypot: val(form, 'website'),
 					contactOnly: true, pageUrl: pageUrl()
 				}, utm());
-				if (val(form, 'email')) body.email = val(form, 'email');
 				p = call(form, 'POST', '/api/leads', body).then(function (r) {
 					if (r && r.contattoId && r.token) { state.contattoId = r.contattoId; state.contattoToken = r.token; }
 				});
@@ -445,54 +238,38 @@
 			return p.then(function () {
 				if (!state.contattoId || !state.contattoToken || state.opportunitaId) return null;
 				var body = {
-					token: state.contattoToken, tipo: 'b2c', zona: val(form, 'indirizzo'), note: note(false),
-					superficieMq: val(form, 'mq') || undefined, datiPulizia: datiPulizia(2, false), gclid: gclid(), pageUrl: pageUrl()
+					token: state.contattoToken, tipo: 'b2c', zona: ZONA_DA_DEFINIRE, note: note(),
+					datiPulizia: { tipoPulizia: tipoPulizia(), _step: 1, _completo: false }, gclid: gclid(), pageUrl: pageUrl()
 				};
 				return call(form, 'POST', '/api/leads/' + encodeURIComponent(state.contattoId) + '/opportunita', body).then(function (r) {
 					if (r && r.opportunitaId && r.token) { state.opportunitaId = r.opportunitaId; state.opportunitaToken = r.token; }
-				}, function () { /* l'opportunita' si recupera dal Contatto: il passo 3 salta il PATCH */ });
+				}, function () { /* l'opportunita' si recupera dal Contatto: il visitatore va comunque alla thank-you */ });
 			}).then(function () {
-				fireStep(2);
-				track('preventivo_sgrosso_submitted', { landing: landing, cta_position: ctaPosition, tipoPulizia: tipoPulizia(), fase: 'contatto' });
-				show(3);
-			});
-		}
-		function thankYou() {
-			gotoThankYou({ zona: val(form, 'indirizzo'), tipoCasa: tipoPuliziaLabel(), email: val(form, 'email'), coupon: '-30€ sul primo lavoro' });
-		}
-		// Passo 3: dettagli e foto. Senza Opportunita' (secondo POST fallito) non c'e' nulla da aggiornare.
-		function submitStep3() {
-			if (!(state.opportunitaId && state.opportunitaToken)) { thankYou(); return Promise.resolve(); }
-			var body = { token: state.opportunitaToken, step: 3, final: true, datiPulizia: datiPulizia(3, true), note: note(true) };
-			if (state.photos.length) body.foto = state.photos;
-			return call(form, 'PATCH', '/api/leads/' + encodeURIComponent(state.opportunitaId), body).then(function () {
-				track('marketing_form_submit', { landing: landing, form: 'dettagli' });
-				thankYou();
+				if (!fired) {
+					fired = true;
+					track('preventivo_sgrosso_submitted', { landing: landing, cta_position: ctaPosition, tipoPulizia: tipoPulizia(), fase: 'contatto' });
+				}
+				gotoThankYou({ fase: 'contatto', landing: landing, tipoPulizia: tipoPulizia(), tipoCasa: tipoPuliziaLabel() });
 			});
 		}
 
 		// Precompilazione dal calcolatore (TICKET-85): window.tpLeadFormPrefill(form, {tipo, mq, extra}). Tipo = etichetta o
-		// chiave del tipo di intervento; mq entro 10-500; extra = numero di extra scelti, che entra nella stima del passo 2.
-		// Rispetta il passo corrente: al passo 1 compila e basta, al passo 2 riporta al passo 1 per far rivedere i dati,
-		// dal passo 3 non fa nulla (il lead esiste gia': ritorna false).
+		// chiave del tipo di intervento; mq (10-500) ed extra non hanno un campo: vanno nelle note dell'Opportunita'.
+		// Dopo l'invio il lead esiste gia': ritorna false.
 		form.tpPrefill = function (d) {
-			if (state.step === 3) return false;
+			if (state.contattoId) return false;
 			d = d || {};
 			if (d.tipo) {
 				var want = String(d.tipo).trim().toLowerCase();
-				Array.prototype.forEach.call(form.querySelectorAll('input[name="tipoPulizia"]'), function (r) {
-					if (r.value.toLowerCase() === want || (r.getAttribute('data-label') || '').toLowerCase() === want) r.checked = true;
+				var hidden = form.querySelector('input[name="tipoPulizia"]');
+				Object.keys(tipi).forEach(function (k) {
+					if (hidden && (k.toLowerCase() === want || String(tipi[k]).toLowerCase() === want)) { hidden.value = k; hidden.setAttribute('data-label', tipi[k]); }
 				});
 			}
 			var mq = parseInt(d.mq, 10);
-			var mqInput = form.querySelector('input[name="mq"]');
-			if (mqInput && !isNaN(mq)) {
-				mqInput.value = String(Math.min(MQ_MAX, Math.max(MQ_MIN, mq)));
-				mqInput.dispatchEvent(new Event('input', { bubbles: true }));
-			}
+			state.mq = isNaN(mq) ? 0 : Math.min(MQ_MAX, Math.max(MQ_MIN, mq));
 			state.extra = Math.max(0, parseInt(d.extra, 10) || 0);
-			if (state.step === 2) show(1);
-			else clearErrors(form);
+			clearErrors(form);
 			return true;
 		};
 
@@ -500,16 +277,16 @@
 			e.preventDefault();
 			if (form.classList.contains('is-busy')) return;
 			clearErrors(form);
-			var run;
-			if (state.step === 1) { if (!validateStep1()) { focusInvalid(); return; } run = submitStep1; }
-			else if (state.step === 2) { if (!validateStep2()) { focusInvalid(); return; } run = submitStep2; }
-			else run = submitStep3;
+			if (!validatePhone(true)) { focusInvalid(); return; }
 			busy(form, true);
-			run().catch(function (err) { showApiError(form, err.shown || MSG_GENERIC, err.status !== 400 && err.status !== 413); }).finally(function () { busy(form, false); });
+			submitLead().catch(showSendError).finally(function () { busy(form, false); });
 		});
-		if (backBtn) backBtn.addEventListener('click', function () { if (state.step === 2) show(1); });
-		if (skipBtn) skipBtn.addEventListener('click', function () { if (state.step === 3 && !form.classList.contains('is-busy')) thankYou(); });
-		show(1);
+
+		// Il primo controllo del campo telefono e' il prefisso: il focus deve andare al numero.
+		function focusInvalid() {
+			var f = form.querySelector('.is-invalid input:not([type="hidden"])') || form.querySelector('.is-invalid select');
+			if (f) f.focus();
+		}
 	}
 
 	/* ---- Form atomico (calcolatore) -------------------------------------------------------------- */
@@ -603,7 +380,7 @@
 	}
 
 	window.tpLeadFormPrefill = function (form, data) { return !!(form && typeof form.tpPrefill === 'function' && form.tpPrefill(data)); };
-	document.querySelectorAll('[data-lead-form]').forEach(initMultiStep);
+	document.querySelectorAll('[data-lead-form]').forEach(initOneField);
 	document.querySelectorAll('[data-lead-atomic]').forEach(initAtomic);
 	document.querySelectorAll('[data-lead-b2b]').forEach(initB2B);
 

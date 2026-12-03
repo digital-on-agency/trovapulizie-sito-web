@@ -55,5 +55,5 @@ delle FAQ (altrimenti il CSS dei componenti li tiene a opacita' 0 finche' `revea
 `node tools/qa-guida-prezzi.js <chrome> <url> [larghezza]` (32 controlli: title, H1, tabella contro la formula del browser,
 calcolatore, form, FAQPage/Service/BreadcrumbList, link interni, contenuti vietati, layout, JavaScript spento) e
 `EXPECT_LANDING=prezzi-pulizie EXPECT_PATH=/roma/prezzi-pulizie/ EXPECT_TIPO=post-ristrutturazione node tools/qa-sgrosso.js
-<chrome> <url> [larghezza]` (form in tre passi con API simulata, nessun lead reale). `tools/qa-mobile.js` riconosce la pagina
+<chrome> <url> [larghezza]` (form a un campo con API simulata, nessun lead reale). `tools/qa-mobile.js` riconosce la pagina
 (`main.pg`). Dopo il deploy: `python3 tools/qa-sitemap-titles.py` deve restare verde (title <= 60, un solo `<title>`).

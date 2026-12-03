@@ -2,7 +2,7 @@
 Theme Name: Trovapulizie
 Description: Tema custom per il sito marketing Trovapulizie (sito-web, scorporo da portale-transazionale React — ADR-001)
 Author: Digital On
-Version: 0.89.0
+Version: 0.90.0
 */
 
 /* Indice dei blocchi (nell'ordine del file). Dettagli di comportamento: docs/homepage.md.
@@ -4039,7 +4039,7 @@ a {
 	scroll-margin-top: calc(var(--tp-navbar-h) + 16px);
 }
 
-/* ---- Card del form lead (tre passi) ------------------------------------------------------- */
+/* ---- Card del form lead (un campo) ------------------------------------------------------- */
 .lead-form {
 	position: relative;
 	display: flex;
@@ -4056,38 +4056,6 @@ a {
 	width: 0;
 	height: 0;
 	opacity: 0;
-}
-.lead-form__progress {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	margin-bottom: 20px;
-}
-.lead-form__progress-row {
-	display: flex;
-	justify-content: space-between;
-	font-size: 13px;
-	color: var(--tp-text-body);
-}
-.lead-form__progress-row b {
-	font-weight: 500;
-}
-.lead-form__step-name {
-	font-weight: 500;
-	color: var(--tp-primary-ink);
-}
-.lead-form__bars {
-	display: flex;
-	gap: 6px;
-}
-.lead-form__bars i {
-	flex: 1;
-	height: 5px;
-	border-radius: 999px;
-	background: #E5E7EB;
-}
-.lead-form__bars i.is-done {
-	background: var(--tp-primary);
 }
 .lead-form__step {
 	display: flex;
@@ -4116,27 +4084,6 @@ a {
 	margin: -8px 0 4px;
 	font-size: 14px;
 	line-height: 1.45;
-	color: #4B5563;
-}
-.lead-form__estimate {
-	padding: 12px 14px;
-	border: 1px solid var(--tp-primary);
-	border-radius: 12px;
-	background: var(--tp-mint);
-}
-.lead-form__estimate[hidden] {
-	display: none;
-}
-.lead-form__estimate-line {
-	margin: 0;
-	font-size: 17px;
-	font-weight: 700;
-	color: var(--tp-primary-700);
-}
-.lead-form__estimate-note {
-	margin: 2px 0 0;
-	font-size: 12px;
-	line-height: 1.4;
 	color: #4B5563;
 }
 .lead-form__row {
@@ -4432,120 +4379,7 @@ a {
 	box-shadow: 0 0 0 2px var(--tp-field-ring);
 }
 
-/* Cursore del livello di sporco: 5 tacche, descrizione sotto */
-.lead-form__range input[type='range'] {
-	width: 100%;
-	margin: 4px 0;
-	accent-color: var(--tp-primary);
-}
-.lead-form__range-desc {
-	margin: 0;
-	font-size: 13px;
-	line-height: 1.4;
-	color: var(--tp-text-body);
-}
-.lead-form__range-desc b {
-	font-weight: 600;
-	color: var(--tp-text-heading);
-}
-
-/* Card a scelta singola per il tipo di pulizia (passo 3) */
-.lead-form__choices {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 8px;
-}
-.tp-choice {
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	padding: 12px 14px;
-	border: 1px solid var(--tp-field-border);
-	border-radius: 12px;
-	background: var(--tp-white);
-	cursor: pointer;
-	transition: border-color 0.15s, background 0.15s;
-}
-.tp-choice input {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	opacity: 0;
-}
-.tp-choice__title {
-	font-size: 14px;
-	font-weight: 600;
-	color: var(--tp-ink);
-}
-.tp-choice__sub {
-	font-size: 12px;
-	line-height: 1.35;
-	color: var(--tp-text-body);
-}
-.tp-choice:hover {
-	border-color: var(--tp-primary);
-}
-.tp-choice:has(input:checked) {
-	border-color: var(--tp-primary);
-	background: var(--tp-mint);
-}
-.tp-choice:has(input:focus-visible) {
-	box-shadow: 0 0 0 2px var(--tp-field-ring);
-}
-
-/* Foto (passo 3) */
-.lead-form__photos input[type='file'] {
-	font-size: 13px;
-	color: var(--tp-text-body);
-}
-.lead-form__photo-list {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.lead-form__photo-list:empty {
-	display: none;
-}
-.lead-form__photo-list li {
-	position: relative;
-	width: 56px;
-	height: 56px;
-	border-radius: 8px;
-	overflow: hidden;
-	border: 1px solid var(--tp-border);
-}
-.lead-form__photo-list img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-.lead-form__photo-remove {
-	position: absolute;
-	top: 2px;
-	right: 2px;
-	width: 20px;
-	height: 20px;
-	padding: 0;
-	border: 0;
-	border-radius: 50%;
-	background: rgba(17, 24, 39, 0.75);
-	font: inherit;
-	font-size: 14px;
-	line-height: 20px;
-	color: var(--tp-white);
-	cursor: pointer;
-}
-.lead-form.is-compressing .lead-form__photos::after {
-	content: 'Preparo le foto...';
-	font-size: 12px;
-	color: var(--tp-text-body);
-}
-
-/* Errore dall'API, bottoni, nota */
+/* Errore dall'API, bottone, riga privacy */
 .lead-form__api-error {
 	margin: 12px 0 0;
 	padding: 10px 12px;
@@ -4567,26 +4401,9 @@ a {
 	gap: 10px;
 	margin-top: 16px;
 }
-.lead-form__back,
-.lead-form__skip {
-	flex: none;
-	padding: 0 16px;
-	border: 1px solid var(--tp-field-border);
-	border-radius: 12px;
-	background: var(--tp-white);
-	font: inherit;
-	font-size: 14px;
-	font-weight: 600;
-	color: #374151;
-	cursor: pointer;
-}
-.lead-form__back[hidden],
-.lead-form__skip[hidden] {
-	display: none;
-}
 .lead-form__submit {
 	flex: 1;
-	min-width: 0; /* con Indietro accanto l'etichetta lunga del passo 2 va a capo invece di allargare la card */
+	min-width: 0;
 	white-space: normal;
 	line-height: 1.25;
 	min-height: 52px;
@@ -4597,6 +4414,20 @@ a {
 .lead-form__submit[disabled] {
 	opacity: 0.7;
 	cursor: wait;
+}
+.lead-form--one .lead-form__sub {
+	margin: -4px 0 4px;
+}
+.lead-form__privacy {
+	margin: 12px 0 0;
+	text-align: center;
+	font-size: 13px;
+	line-height: 1.45;
+	color: #4B5563;
+}
+.lead-form__privacy a {
+	color: inherit;
+	text-decoration: underline;
 }
 /* Evidenziamento breve del form quando la CTA della testata lo trova gia' visibile (TICKET-86, max 1,2 s) */
 .lead-form.is-attention {

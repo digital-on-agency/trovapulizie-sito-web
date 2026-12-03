@@ -334,10 +334,9 @@ add_action( 'carbon_fields_register_fields', function () {
 				->set_help_text( __( 'Vuota = foto della variante nel tema (assets/img/sgrosso). Consigliati 1920x1071.' ) ),
 		) )
 		->add_tab( __( 'Form' ), array(
-			Field::make( 'text', 'sg_form_title', __( 'Titolo del passo 1 (La casa)' ) )->set_help_text( __( 'Vuoto = "La tua casa".' ) ),
-			Field::make( 'text', 'sg_form_subtitle', __( 'Testo sotto il titolo' ) )->set_help_text( __( 'Vuoto = "Tre informazioni e vedi subito una stima indicativa."' ) ),
-			Field::make( 'text', 'sg_form_cta', __( 'Bottone del passo 2 (Contatto)' ) )->set_help_text( __( 'Vuoto = "Prenota il sopralluogo gratuito". Il passo 1 dice "Vedi la stima", il passo 3 "Invia i dettagli".' ) ),
-			Field::make( 'text', 'sg_form_note', __( 'Nota sotto il bottone' ) )->set_help_text( __( 'Vuoto = "Gratis · nessun impegno · risposta in 1h".' ) ),
+			Field::make( 'text', 'sg_form_title', __( 'Titolo del form' ) )->set_help_text( __( 'Vuoto = "Ti richiamiamo noi". Il form chiede solo il cellulare.' ) ),
+			Field::make( 'text', 'sg_form_subtitle', __( 'Testo sotto il titolo' ) )->set_help_text( __( 'Vuoto = "Lascia il tuo cellulare: ti chiamiamo per il sopralluogo gratuito."' ) ),
+			Field::make( 'text', 'sg_form_cta', __( 'Bottone del form' ) )->set_help_text( __( 'Vuoto = "Richiamami gratis". Sotto il bottone la riga sull\'informativa privacy e\' fissa.' ) ),
 		) )
 		->add_tab( __( 'Trust bar' ), array(
 			Field::make( 'textarea', 'sg_trust_items', __( 'Garanzie (una per riga)' ) )

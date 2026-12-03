@@ -112,9 +112,9 @@
 			el.addEventListener('change', function () { update(true); });
 		});
 
-		// "Prenota il sopralluogo con questi dati" (TICKET-85): precompila il form della pagina (tipo, metri quadri, extra
-		// per la stima del passo 2) tramite window.tpLeadFormPrefill di lead-form.js, scorre al form e porta il focus
-		// sull'indirizzo. Il form e' #form (hero) oppure, se manca, #form-bottom; se mancano entrambi il pulsante resta nascosto.
+		// "Prenota il sopralluogo con questi dati" (TICKET-85): precompila il form della pagina (tipo di intervento; metri quadri ed extra
+		// vanno nelle note del lead) tramite window.tpLeadFormPrefill di lead-form.js, scorre al form e porta il focus
+		// sul cellulare. Il form e' #form (hero) oppure, se manca, #form-bottom; se mancano entrambi il pulsante resta nascosto.
 		var book = root.querySelector('[data-calc-book]');
 		function formBox() { return document.getElementById('form') || document.getElementById('form-bottom'); }
 		if (book && formBox()) {
@@ -128,7 +128,7 @@
 				if (form && typeof window.tpLeadFormPrefill === 'function') prefilled = window.tpLeadFormPrefill(form, { tipo: s.tipo, mq: s.mq, extra: s.extras.length });
 				if (window.tpTrack) window.tpTrack('marketing_cta_click', { landing: window.tpLanding ? window.tpLanding() : '', cta_position: 'calcolatore' });
 				box.scrollIntoView(); // lo scorrimento morbido o istantaneo lo decide il CSS (prefers-reduced-motion)
-				if (prefilled) { var addr = form.querySelector('input[name="indirizzo"]'); if (addr) addr.focus({ preventScroll: true }); }
+				if (prefilled) { var addr = form.querySelector('input[name="cellulare"]'); if (addr) addr.focus({ preventScroll: true }); }
 				if (window.history && history.replaceState) history.replaceState(null, '', '#' + box.id);
 			});
 		}

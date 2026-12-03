@@ -52,11 +52,9 @@ get_header( 'landing', array(
 $form_args = array(
 	'landing'      => $landing,
 	'default_tipo' => $tipo,
-	'title'        => 'La tua casa',
-	'subtitle'     => 'Tre informazioni e vedi subito una stima indicativa.',
-	'step1_label'  => 'Vedi la stima',
-	'cta_label'    => 'Prenota il sopralluogo gratuito',
-	'note'         => 'Gratis · nessun impegno',
+	'title'        => 'Ti richiamiamo noi',
+	'subtitle'     => 'Lascia il tuo cellulare: ti chiamiamo per il sopralluogo gratuito.',
+	'cta_label'    => 'Richiamami gratis',
 	'phone_label'  => $phone_label,
 );
 ?>

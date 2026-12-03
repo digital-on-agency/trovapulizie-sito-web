@@ -108,7 +108,7 @@ withChrome(BIN, URL, { port: 9361, width: WIDTH, mobile: WIDTH < 800, height: WI
 	}
 
 	// ---- Form lead (hero e fondo) ---------------------------------------------------------------------------------
-	const forms = await J(`Array.prototype.map.call(document.querySelectorAll('form[data-lead-form]'), function (f) { var c = f.querySelector('input[name=tipoPulizia]:checked'); return { id: f.id, landing: f.getAttribute('data-landing'), pos: f.getAttribute('data-cta-position'), tipo: c ? c.value : '' }; })`);
+	const forms = await J(`Array.prototype.map.call(document.querySelectorAll('form[data-lead-form]'), function (f) { var c = f.querySelector('input[name=tipoPulizia]'); return { id: f.id, landing: f.getAttribute('data-landing'), pos: f.getAttribute('data-cta-position'), tipo: c ? c.value : '' }; })`);
 	check('due form lead (hero e fondo) con landing prezzi-pulizie e tipo di sgrosso casa preselezionato', forms.length === 2 && forms.every((f) => f.landing === 'prezzi-pulizie' && f.tipo === 'post-ristrutturazione') && forms.map((f) => f.pos).join() === 'hero,bottom', JSON.stringify(forms));
 	check('un solo form del calcolatore con landing prezzi-pulizie', (await ev(`(document.querySelector('form[data-lead-atomic]') || document.body).getAttribute('data-landing')`)) === 'prezzi-pulizie');
 
