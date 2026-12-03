@@ -86,6 +86,8 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	const clipOf = (sel) => ev(`(function(){ var r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return JSON.stringify({ x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height, scale: 1 }); })()`).then(JSON.parse);
 	const shotForm = async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await ev(`document.querySelector('#form').scrollIntoView()`); await ev(`(function(){ var st=document.getElementById('qa-hide-fixed')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'qa-hide-fixed'})); st.textContent='.landing-nav,.landing-promo,.sticky-cta{visibility:hidden !important}'; return 'ok'; })()`); await sleep(500); await shot(SHOTS + '/' + name + '.png', await clipOf('#form .lead-form')); await ev(`document.getElementById('qa-hide-fixed').remove()`); };
 	const shotPage = async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await shot(SHOTS + '/' + name + '.png'); };
+	// Attende che la thank-you sia pronta (il test gira anche su macchine cariche): elemento presente e script eseguito.
+	const waitTy = async () => { for (let i = 0; i < 40; i++) { if ((await ev(`!!document.querySelector('main.ty [data-ty-wa]') && document.readyState === 'complete'`)) === true) break; await sleep(250); } await sleep(300); };
 	const fillOk = async (tel, id) => { await setf('cellulare', tel || '347 123 4568', id); };
 
 	// ---- Struttura: hero e fondo pagina ------------------------------------------------------------------------
@@ -126,6 +128,26 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	const nav = JSON.parse(await ev(`JSON.stringify({ path: location.pathname, ty: sessionStorage.getItem('tp_thankyou') })`));
 	const tyData = nav.ty ? JSON.parse(nav.ty) : {};
 	check('navigazione a /thank-you/ con tipo di pulizia e landing nel riepilogo, senza coupon ne email', nav.path === '/thank-you/' && tyData.fase === 'contatto' && tyData.tipoPulizia === EXPECT_TIPO && tyData.tipoCasa === TIPO_LABEL && tyData.landing === EXPECT_LANDING && !tyData.coupon && !tyData.email, JSON.stringify(nav));
+
+	// ---- Thank-you: conferma e WhatsApp precompilato -------------------------------------------------------------
+	await waitTy();
+	const ty = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var vis=function(el){ return !!el && el.offsetParent!==null; };
+		var wa=m.querySelector('[data-ty-wa]'); var href=wa.getAttribute('href'); var u=new URL(href);
+		var visibleText=Array.prototype.filter.call(m.querySelectorAll('[data-ty-view]'),vis).map(function(e){return e.textContent;}).join(' ').replace(/\\s+/g,' ');
+		return JSON.stringify({ lead: Array.prototype.filter.call(m.querySelectorAll('.ty__lead'),vis).map(function(e){return e.textContent.trim();}), waVisible: vis(wa), waText: wa.textContent.trim(), host: u.host, path: u.pathname, text: u.searchParams.get('text'), target: wa.getAttribute('target'), rel: wa.getAttribute('rel'),
+			coupon: /coupon|-30|€ sul primo/i.test(visibleText), form: !!Array.prototype.filter.call(m.querySelectorAll('form,input,textarea'),vis).length, grid: vis(m.querySelector('.ty__grid')), overflow: document.documentElement.scrollWidth - innerWidth }); })()`));
+	check('thank-you: conferma "Ti richiamiamo entro 1 ora negli orari di servizio"', ty.lead.length === 1 && ty.lead[0] === 'Ti richiamiamo entro 1 ora negli orari di servizio.', JSON.stringify(ty.lead));
+	check('thank-you: pulsante "Mandaci 2 foto e i m² su WhatsApp" verso wa.me/393200980144 con testo che cita ' + TIPO_LABEL, ty.waVisible && ty.waText === 'Mandaci 2 foto e i m² su WhatsApp' && ty.host === 'wa.me' && ty.path === '/393200980144' && ty.text === 'Ciao, ho appena chiesto un preventivo per ' + TIPO_LABEL + ': ecco le foto e i metri quadri.' && ty.target === '_blank' && /noopener/.test(ty.rel || ''), JSON.stringify(ty));
+	check('thank-you: nessun coupon, nessun form o campo, nessun riepilogo, nessuno scroll orizzontale', !ty.coupon && !ty.form && !ty.grid && ty.overflow <= 0, JSON.stringify(ty));
+	await ev(`document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-ty-wa]')) e.preventDefault(); }); document.querySelector('[data-ty-wa]').click();`); await sleep(400);
+	const wev = (await events()).filter(e => e.event === 'marketing_click_whatsapp');
+	check('clic su WhatsApp: evento marketing_click_whatsapp {landing, cta_position:thank_you}', wev.length === 1 && wev[0].cta_position === 'thank_you' && wev[0].landing === EXPECT_LANDING, JSON.stringify(wev));
+	await shotPage('thank-you');
+
+	// ---- Thank-you aperta senza dati -------------------------------------------------------------------------------
+	await ev(`sessionStorage.removeItem('tp_thankyou'); setTimeout(function(){ location.reload(); }, 50); 'ok'`); await sleep(1500); await waitTy();
+	const ty0 = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var wa=m.querySelector('[data-ty-wa]'); return JSON.stringify({ lead: wa.offsetParent!==null, text: new URL(wa.href).searchParams.get('text'), grid: m.querySelector('.ty__grid').offsetParent!==null }); })()`));
+	check('thank-you senza dati: stessa vista, WhatsApp col testo generico, nessun riepilogo', ty0.lead && ty0.text === 'Ciao, ho appena chiesto un preventivo: ecco le foto e i metri quadri.' && !ty0.grid, JSON.stringify(ty0));
 
 	// ---- +39 incollato e fondo pagina -------------------------------------------------------------------------------
 	await load();
@@ -192,6 +214,9 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	const ca = real().find(c => c.method === 'POST');
 	check('calcolatore: POST atomico invariato', !!ca && ca.body.tipo === 'b2c' && ca.body.email === 'qa-calc@example.com' && ca.body.zona === 'Non specificata (calcolatore)' && /^Calcolatore: \d+mq · .+ · extra: nessuno · stima \d+-\d+€$/.test(ca.body.note) && ca.body.consentPrivacy === true && !ca.body.contactOnly, JSON.stringify(ca && ca.body));
 	check('calcolatore: navigazione a /thank-you/', (await ev('location.pathname')) === '/thank-you/', await ev('location.pathname'));
+	await waitTy();
+	const lg = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var vis=function(el){ return !!el && el.offsetParent!==null; }; return JSON.stringify({ wa: vis(m.querySelector('[data-ty-wa]')), grid: vis(m.querySelector('.ty__grid')), coupon: (m.querySelector('[data-val=coupon]')||{}).textContent, email: (m.querySelector('[data-val=email]')||{}).textContent, input: (m.querySelector('#ty-email')||{}).value }); })()`));
+	check('thank-you dal calcolatore: vista di prima (riepilogo con coupon, signup con email), senza WhatsApp', !lg.wa && lg.grid && /-30/.test(lg.coupon || '') && lg.email === 'qa-calc@example.com' && lg.input === 'qa-calc@example.com', JSON.stringify(lg));
 
 	const ko = checks.filter(c => !c[1]).length;
 	console.log(ko ? 'ESITO: ' + ko + ' controlli falliti su ' + checks.length : 'ESITO: verde (' + checks.length + ' controlli)');

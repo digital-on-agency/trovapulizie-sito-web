@@ -1,9 +1,12 @@
 /**
- * Pagina thank-you (page-thank-you.php, TICKET-42). Legge sessionStorage.tp_thankyou scritto da lead-form.js
- * ({zona, tipoCasa, email, coupon}), riempie le righe del riepilogo (le righe senza dato restano nascoste) e
- * precompila l'email del signup. "Crea account" spara marketing_thankyou_create_account_click
- * {cta_position:'thank-you'} e porta al signup dell'app con ?email=; Google va al signup senza prefill.
- * Senza dati (apertura diretta, ricarica dopo un'altra pagina) la pagina resta valida con la sola riga Coupon.
+ * Pagina thank-you (page-thank-you.php, TICKET-42, TICKET-159). Legge sessionStorage.tp_thankyou scritto da lead-form.js
+ * e sceglie la vista:
+ *  - callback (default): lead lasciato col solo cellulare, dati {fase:'contatto', landing, tipoPulizia, tipoCasa}.
+ *    Il pulsante WhatsApp riceve il testo precompilato col tipo di pulizia; al clic parte marketing_click_whatsapp
+ *    {landing, cta_position:'thank_you'}. Senza dati (apertura diretta, ricarica) resta valido col testo generico.
+ *  - legacy: dati con email o coupon (form atomico del calcolatore, {email, coupon}): riepilogo della richiesta (le righe
+ *    senza dato restano nascoste) e signup precompilato. "Crea account" spara marketing_thankyou_create_account_click
+ *    {cta_position:'thank-you'} e porta al signup dell'app con ?email=; Google va al signup senza prefill.
  */
 (function () {
 	'use strict';
@@ -13,6 +16,21 @@
 	var signup = main.getAttribute('data-signup-url') || '';
 	var data = {};
 	try { data = JSON.parse(sessionStorage.getItem('tp_thankyou') || '{}') || {}; } catch (e) { data = {}; }
+
+	var legacy = !!(data.coupon || data.email);
+	main.querySelectorAll('[data-ty-view]').forEach(function (el) {
+		el.hidden = el.getAttribute('data-ty-view') !== (legacy ? 'legacy' : 'callback');
+	});
+
+	var wa = main.querySelector('[data-ty-wa]');
+	if (wa && !legacy) {
+		var base = wa.getAttribute('data-wa-base') || '';
+		var tipo = data.tipoCasa || '';
+		if (base && tipo) wa.href = base + '?text=' + encodeURIComponent('Ciao, ho appena chiesto un preventivo per ' + tipo + ': ecco le foto e i metri quadri.');
+		wa.addEventListener('click', function () {
+			if (window.tpTrack) window.tpTrack('marketing_click_whatsapp', { landing: data.landing || '', cta_position: 'thank_you' });
+		});
+	}
 
 	['zona', 'tipoCasa', 'email'].forEach(function (k) {
 		var row = main.querySelector('[data-row="' + k + '"]');

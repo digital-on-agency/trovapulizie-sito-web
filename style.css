@@ -5816,6 +5816,23 @@ main.sgrosso:not(.b2b) #form-bottom {
 	border: 1px solid var(--tp-border);
 	border-radius: 16px;
 }
+.ty [data-ty-view][hidden] {
+	display: none;
+}
+.ty__wa {
+	align-items: center;
+	width: 100%;
+	max-width: 560px;
+	margin-top: 32px;
+	text-align: center;
+}
+.ty__wa-btn {
+	width: 100%;
+	min-height: 52px;
+	border-radius: 12px;
+	font-size: 15px;
+	font-weight: 600;
+}
 .ty__card-title {
 	margin: 0;
 	font-size: 17px;

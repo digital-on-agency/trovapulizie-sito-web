@@ -16,7 +16,7 @@ Decisioni, PRD e ticket nel vault: `clients/trovapulizie/projects/sito-web/adr/A
 | `template-parts/lead-form.php` + `assets/js/lead-form.js` | form a un campo (cellulare), form atomico (calcolatore) e form B2B, chiamate dirette all'API |
 | `template-parts/trust-bar.php`, `comparison.php`, `scenario-tabs.php` (+ `scenario-tabs.js`), `steps-cards.php`, `sgrosso-estimator.php` (+ `sgrosso-estimator.js`), `coupon-band.php`, `cta-form.php` | sezioni proprie della landing |
 | `template-parts/reviews-marquee.php` (`layout: grid`, `card: stars`), `faq-accordion.php`, `sticky-cta.php` (`variant: dual`, `data-watch`) | componenti della Home riusati con nuovi `$args` |
-| `page-thank-you.php` + `assets/js/thank-you.js` | thank-you, noindex e fuori sitemap |
+| `page-thank-you.php` + `assets/js/thank-you.js` | thank-you con due viste (callback con WhatsApp, vista di prima per il calcolatore), noindex e fuori sitemap |
 | `inc/tracking.php` + `assets/js/tp-track.js` | iubenda, GTM, Clarity, helper dataLayer (tutto il tema) |
 | `inc/seo.php` | title/description per variante, JSON-LD Service |
 
@@ -49,6 +49,14 @@ non duplica il Contatto. Al primo invio valido scatta una sola volta `preventivo
 **e' la conversione Ads**. Non partono piu' gli eventi `preventivo_sgrosso_step` ne' `marketing_form_submit
 {form:'dettagli'}`.
 
+**Thank-you** (TICKET-159). `lead-form.js` scrive in `sessionStorage.tp_thankyou` `{fase:'contatto', landing, tipoPulizia,
+tipoCasa}`; `thank-you.js` sceglie la vista. Vista **callback** (default, anche senza dati): "Ti richiamiamo entro 1 ora negli
+orari di servizio" e il pulsante "Mandaci 2 foto e i m² su WhatsApp" verso `wa.me/<TP_CT_WHATSAPP>` con il testo "Ciao, ho
+appena chiesto un preventivo per <tipo di pulizia>: ecco le foto e i metri quadri." (senza dati il testo e' generico);
+al clic parte `marketing_click_whatsapp {landing, cta_position:'thank_you'}`. Nessun form di dettagli, nessun coupon,
+nessun riepilogo, nessuna card account. Vista **legacy**, solo per chi arriva dal form atomico del calcolatore (dati con
+email o coupon): riepilogo, tre passi e card "Crea l'account" come prima.
+
 Valori delle opzioni e chiavi di `datiPulizia` sono quelli esatti del backend (`typecast:false`): non rinominarli.
 Honeypot `website` compilato = risposta ok senza record (usato dai test). CORS: l'allowlist del backend accetta
 `www.trovapulizie.it` e `staging.trovapulizie.it`, non lo slot Hostinger.
@@ -62,7 +70,7 @@ a `#quanto-costa`; il calcolatore ha "Prenota il sopralluogo con questi dati", c
 focus al cellulare (`data-form-focus`, classe `.is-attention`).
 
 Eventi dataLayer, identici alla SPA: `preventivo_sgrosso_submitted` (con `fase:'contatto'`), `marketing_form_submit {form:'calcolatore'}`,
-`marketing_click_to_call/whatsapp/to_form`, `marketing_cta_click`, `marketing_thankyou_create_account_click`. Il parametro
+`marketing_click_to_call/whatsapp/to_form`, `marketing_cta_click`, `marketing_thankyou_create_account_click` (solo vista legacy). Il parametro
 di posizione e' `cta_position`, mai `source`. I pulsanti "Calcola" non puntano piu' a `#form`: non emettono piu'
 `marketing_click_to_form`.
 

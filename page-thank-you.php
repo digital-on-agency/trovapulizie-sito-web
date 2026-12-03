@@ -2,9 +2,14 @@
 /**
  * Template Name: Thank-you
  *
- * Pagina di atterraggio dopo un lead (Figma 4418:922, mobile 4414:2; testi dal live ThankYouPage.tsx): riepilogo
- * della richiesta letto da sessionStorage.tp_thankyou (scritto da lead-form.js), i tre passi successivi e la card
- * "Crea l'account" che porta al signup dell'app con l'email precompilata in query string (TICKET-42).
+ * Pagina di atterraggio dopo un lead. Due viste, scelte da assets/js/thank-you.js in base a sessionStorage.tp_thankyou
+ * (scritto da lead-form.js):
+ *  - callback (default, anche senza dati): lead lasciato col solo cellulare dal form delle landing Sgrosso
+ *    (SPEC-form-sgrosso-un-campo, TICKET-159). Conferma "Ti richiamiamo entro 1 ora negli orari di servizio" e pulsante
+ *    WhatsApp con testo precompilato (tipo di pulizia) per mandare foto e metri quadri. Nessun form di dettagli, nessun
+ *    coupon, nessun riepilogo.
+ *  - legacy: lead arrivato dal calcolatore (form atomico, con email e coupon): riepilogo della richiesta, tre passi
+ *    successivi e card "Crea l'account" che porta al signup dell'app con l'email precompilata (Figma 4418:922, TICKET-42).
  * noindex e fuori dalla sitemap (functions.php). Testata delle landing con la CTA verso la landing Sgrosso.
  *
  * [ATTENZIONE] Il signup dell'app legge il prefill solo dallo stato del router: finche' Niccolo' non aggiunge la
@@ -16,6 +21,10 @@ $t = function ( $field, $fallback ) {
 };
 $sgrosso_url = home_url( '/roma/sgrosso-casa/' );
 $signup_url  = tp_app_url( 'searcher-signup' );
+// WhatsApp del sito (numero dei canali pubblici). Senza tipo di pulizia il testo e' generico; thank-you.js lo precisa.
+$wa      = tp_whatsapp_parts( TP_CT_WHATSAPP, 'Ciao, ho appena chiesto un preventivo: ecco le foto e i metri quadri.' );
+$wa_link = $wa ? $wa['link'] : '';
+$wa_base = $wa ? preg_replace( '/\?.*$/', '', $wa['link'] ) : '';
 
 get_header( 'landing', array(
 	'promo_desktop' => $t( 'ty_promo_desktop', 'Sopralluogo gratuito · -30€ sul primo lavoro · ti rispondiamo entro 1 ora' ),
@@ -33,9 +42,18 @@ get_header( 'landing', array(
 		<span class="ty__check" aria-hidden="true"><?php echo tp_icon_span( 'assets/icons/ic-check.svg', 'ty__check-icon' ); ?></span>
 		<p class="ty__badge"><?php echo esc_html( $t( 'ty_badge', 'RICHIESTA RICEVUTA' ) ); ?></p>
 		<h1><?php echo nl2br( esc_html( $t( 'ty_title', "Richiesta ricevuta\nCi pensiamo noi" ) ) ); ?></h1>
-		<p class="ty__lead"><?php echo esc_html( $t( 'ty_text', "Ti scriviamo entro 1 ora con i prossimi passi. Intanto crea l'account: segui la richiesta, ricevi i preventivi e parli col team da un unico posto." ) ); ?></p>
+		<p class="ty__lead" data-ty-view="callback">Ti richiamiamo entro 1 ora negli orari di servizio.</p>
+		<p class="ty__lead" data-ty-view="legacy" hidden><?php echo esc_html( $t( 'ty_text', "Ti scriviamo entro 1 ora con i prossimi passi. Intanto crea l'account: segui la richiesta, ricevi i preventivi e parli col team da un unico posto." ) ); ?></p>
 
-		<div class="ty__grid">
+		<div class="ty__card ty__wa" data-ty-view="callback">
+			<div>
+				<h2 class="ty__card-title">Vuoi il preventivo prima?</h2>
+				<p class="ty__card-sub">Facoltativo: con 2 foto e i metri quadri il preventivo arriva prima.</p>
+			</div>
+			<a class="tp-btn tp-btn--primary ty__wa-btn" href="<?php echo esc_url( $wa_link ); ?>" target="_blank" rel="noopener" data-ty-wa data-wa-base="<?php echo esc_attr( $wa_base ); ?>">Mandaci 2 foto e i m² su WhatsApp</a>
+		</div>
+
+		<div class="ty__grid" data-ty-view="legacy" hidden>
 			<div class="ty__card">
 				<div>
 					<h2 class="ty__card-title">La tua richiesta</h2>
