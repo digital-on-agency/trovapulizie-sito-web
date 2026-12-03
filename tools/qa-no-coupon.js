@@ -50,10 +50,22 @@ function problems(text) {
 			await new Promise((resolve) => {
 				withChrome(BIN, BASE + pg.path, { port: 9360 + (w % 50), width: w, mobile: w < 800, height: w < 800 ? 844 : 980 }, async ({ send, ev, sleep }) => {
 					if (pg.legacy) {
-						await sleep(1500);
+						for (let i = 0; i < 20; i++) {
+							if (await ev(`document.readyState === 'complete' && location.pathname === '/thank-you/'`)) break;
+							await sleep(500);
+						}
 						await ev(`sessionStorage.setItem('tp_thankyou', JSON.stringify({ email: 'qa@example.com' })); setTimeout(function(){ location.reload(); }, 50); 'ok'`);
 					}
 					await sleep(3500);
+					// Con la VPS carica la ricarica puo' finire dopo l'attesa fissa: per la vista legacy si aspetta (fino a 12 s)
+					// che la pagina mostri davvero quella vista, poi si legge.
+					if (pg.legacy) {
+						for (let i = 0; i < 15; i++) {
+							const v = JSON.parse(await ev(READ)).view;
+							if (v === 'legacy') break;
+							await sleep(800);
+						}
+					}
 					const r = JSON.parse(await ev(READ));
 					const label = pg.name + ' a ' + w;
 					check(label + ': nessun "-30", nessuna promessa senza orari nel testo', problems(r.text).length === 0, problems(r.text).join(' ; '));
