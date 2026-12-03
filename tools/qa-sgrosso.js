@@ -132,6 +132,11 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 
 	// ---- Thank-you: conferma e WhatsApp precompilato -------------------------------------------------------------
 	await waitTy();
+	if (EXPECT_LANDING !== 'prezzi-pulizie') {
+		const ct = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var shown=Array.prototype.filter.call(m.querySelectorAll('[data-ty-view]'), function(e){ return e.offsetParent!==null; }); var t=shown.map(function(e){ return e.innerText; }).join(' '); return JSON.stringify({ viste: shown.map(function(e){ return e.getAttribute('data-ty-view'); }), importi: /€|\\beuro\\b|\\bstima\\b|\\d\\s?mq|m²/i.test(t.replace(/foto e i m²/g,'')) }); })()`));
+		check('thank-you dopo il form a un campo: solo la vista callback, nessun importo, stima o riepilogo di m2', ct.viste.every(function (v) { return v === 'callback'; }) && ct.viste.length > 0 && !ct.importi, JSON.stringify(ct));
+	}
+
 	const ty = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var vis=function(el){ return !!el && el.offsetParent!==null; };
 		var wa=m.querySelector('[data-ty-wa]'); var href=wa.getAttribute('href'); var u=new URL(href);
 		var visibleText=Array.prototype.filter.call(m.querySelectorAll('[data-ty-view]'),vis).map(function(e){return e.textContent;}).join(' ').replace(/\\s+/g,' ');
@@ -204,6 +209,9 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	const hasCalc = await ev(`!!document.querySelector('[data-estimator]')`);
 	if (EXPECT_LANDING !== 'prezzi-pulizie') {
 		check('landing Sgrosso: nessun calcolatore, nessun form atomico, nessuna ancora #quanto-costa', !hasCalc && !(await ev(`!!document.querySelector('[data-lead-atomic], [data-calc-book], #quanto-costa')`)), String(hasCalc));
+		// Nessuna stima nel form: un solo passo (nessun passo 2 ne' 3), nessun importo ne' "stima" nel form, nessuna stima nel payload.
+		const fm = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); var t=f.innerText+' '+f.outerHTML; return JSON.stringify({ steps: f.querySelectorAll('[data-step]').length, importi: /€|\\beuro\\b|\\bstima\\b|data-estimator/i.test(t), stimaFn: typeof window.tpSgrossoStima }); })()`));
+		check('form landing: un solo passo, nessun importo ne\' stima, nessuna funzione di stima caricata', fm.steps === 1 && !fm.importi && fm.stimaFn === 'undefined', JSON.stringify(fm));
 		check('il tipo di pulizia viene dalla landing: campo nascosto con la chiave ' + EXPECT_TIPO, (await ev(`(document.querySelector('#lead-hero input[name=tipoPulizia]')||{}).value`)) === EXPECT_TIPO, await ev(`(document.querySelector('#lead-hero input[name=tipoPulizia]')||{}).value`));
 	} else {
 		const pre = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); var ok=window.tpLeadFormPrefill(f,{tipo:'Trasloco',mq:80,extra:2}); var t=f.querySelector('input[name=tipoPulizia]'); return JSON.stringify({ ok: ok, key: t.value, label: t.getAttribute('data-label') }); })()`));
