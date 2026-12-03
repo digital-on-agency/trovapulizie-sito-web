@@ -1,22 +1,20 @@
 // QA dei collegamenti interni della landing sgrosso (TICKET-86, TICKET-85): node tools/qa-sgrosso-cta.js <chrome-bin> <url> [larghezza=390]
 // Clic reali (Input.dispatchMouseEvent) e misure di posizione dopo lo scorrimento:
-//   - schede di "Preventivi a confronto" -> #quanto-costa (link vero, area di tocco su tutta la scheda, da tastiera)
+//   - schede di "Preventivi a confronto": non cliccabili (il calcolatore non c'e' piu', nessun link verso #quanto-costa)
 //   - stelle della hero -> #recensioni
 //   - CTA "Sopralluogo gratuito" della testata (sotto 1024 px): form non visibile -> scorre a #form; form visibile ->
 //     focus sul campo cellulare e classe .is-attention per al massimo 1,2 s
 //   - prefers-reduced-motion: scorrimento senza animazione ed evidenziamento statico
-//   - TICKET-85: pulsanti "Calcola il preventivo gratis" verso #quanto-costa; calcolatore -> form precompilato
-//     (tipo di intervento, focus sul cellulare, marketing_cta_click; mq ed extra vanno nelle note e si verificano in
-//     qa-sgrosso.js); #form assente -> #form-bottom,
-//     entrambi assenti -> pulsante nascosto; ancore #prezzi e #cosa-include; #prezzi assente -> pagina in cima
+//   - rimozione del calcolatore (Guido, 03/12): nessun calcolatore, nessun link verso #quanto-costa o #prezzi; i pulsanti
+//     "Richiamami gratis" portano al form; ancora #cosa-include; ancora inesistente -> pagina in cima
 // Nessuna chiamata a /api/leads attesa: le richieste sono intercettate e fanno fallire il controllo se ne parte una.
 const { withChrome } = require('./lib/cdp');
 const [BIN, URL, WIDTH_ARG] = process.argv.slice(2, 5);
 const WIDTH = parseInt(WIDTH_ARG, 10) || 390;
-// Identificatore della landing negli eventi: default sgrosso-casa (la sola con i tab di Quando serve, quindi 6 pulsanti
-// "Calcola"); per le altre varianti EXPECT_LANDING=<variante> (post-ristrutturazione, trasloco, ...) e 3 pulsanti.
+// Identificatore della landing: default sgrosso-casa (la sola con i tab di Quando serve, quindi 6 pulsanti
+// "Richiamami gratis"); per le altre varianti EXPECT_LANDING=<variante> (post-ristrutturazione, trasloco, ...) e 3 pulsanti.
 const EXPECT_LANDING = process.env.EXPECT_LANDING || 'sgrosso-casa';
-const MIN_CALC = EXPECT_LANDING === 'sgrosso-casa' ? 6 : 3;
+const MIN_CTA = EXPECT_LANDING === 'sgrosso-casa' ? 6 : 3;
 const checks = [];
 const apiCalls = [];
 function check(name, ok, detail) { checks.push([name, ok]); console.log((ok ? 'OK  ' : 'KO  ') + name + (detail ? '  [' + String(detail).slice(0, 220) + ']' : '')); }
@@ -50,24 +48,16 @@ withChrome(BIN, URL, { port: 9348, width: WIDTH, mobile: WIDTH < 800, height: WI
 	async function centerOn(sel, i) { const r = await rectOf(sel, i); const y = await ev('scrollY'); await jump(Math.max(0, y + r.top - 300)); await sleep(900); /* ingresso a cascata (reveal) */ return rectOf(sel, i); }
 	const nearNav = async (sel) => { const t = await topOf(sel), h = await navH(); return Math.abs(t - h) <= 4 ? 'ok' : 'top=' + t + ' nav=' + h; };
 
-	// ---- Schede dei preventivi a confronto ------------------------------------------------------------------
-	const rows = JSON.parse(await ev(`JSON.stringify({ rows: document.querySelectorAll('.sg-offers__row').length, links: document.querySelectorAll('.sg-offers__row a[href="#quanto-costa"]').length, perRow: Array.prototype.every.call(document.querySelectorAll('.sg-offers__row'), function(r){ return r.querySelectorAll('a').length === 1; }) })`));
-	check('ogni scheda di confronto contiene un solo link verso #quanto-costa', rows.rows >= 3 && rows.links === rows.rows && rows.perRow, JSON.stringify(rows));
-	await ev(`(function(){ var a=document.querySelector('.sg-offers__row a'); a.focus(); return 'ok'; })()`);
-	check('il link della scheda si raggiunge da tastiera', (await ev(`document.activeElement.tagName + ' ' + document.activeElement.getAttribute('href')`)) === 'A #quanto-costa');
+	// ---- Schede dei preventivi a confronto: non cliccabili ----------------------------------------------------------
+	const rows = JSON.parse(await ev(`JSON.stringify({ rows: document.querySelectorAll('.sg-offers__row').length, links: document.querySelectorAll('.sg-offers__row a').length })`));
+	check('le schede di confronto non contengono link (nessun calcolatore verso cui portare)', rows.rows >= 3 && rows.links === 0, JSON.stringify(rows));
+	const noCalc = JSON.parse(await ev(`JSON.stringify({ estimator: document.querySelectorAll('[data-estimator], .sg-calc, [data-calc-book], [data-lead-atomic]').length, quanto: !!document.getElementById('quanto-costa'), prezzi: !!document.getElementById('prezzi'), links: Array.prototype.filter.call(document.querySelectorAll('a'), function(a){ return /#quanto-costa|#prezzi/.test(a.getAttribute('href') || ''); }).length, label: /Calcola il preventivo/i.test(document.body.innerText) })`));
+	check('nessun calcolatore, nessuna ancora #quanto-costa o #prezzi, nessun link verso di esse, nessuna etichetta "Calcola il preventivo"', noCalc.estimator === 0 && !noCalc.quanto && !noCalc.prezzi && noCalc.links === 0 && !noCalc.label, JSON.stringify(noCalc));
 	const smooth = await ev(`getComputedStyle(document.documentElement).scrollBehavior`);
 	check('scorrimento morbido sulla landing', smooth === 'smooth', smooth);
 	// Le posizioni si misurano con lo scorrimento istantaneo: in headless quello morbido viene interrotto dagli spostamenti
 	// di layout delle immagini e rende le misure instabili. Che sia morbido lo dice il controllo qui sopra.
 	await ev(`(function(){ var st=document.createElement('style'); st.id='qa-instant'; st.textContent='html{scroll-behavior:auto !important}'; document.head.appendChild(st); return 'ok'; })()`);
-	for (let i = 0; i < 3; i++) {
-		await jump(0); await ev(`history.replaceState(null,'',location.pathname+location.search)`);
-		const r = await centerOn('.sg-offers__row', i);
-		// clic sul bordo sinistro della scheda, lontano dal testo del nome: l'area del link deve coprire tutta la scheda
-		await click(r.x - r.w / 2 + 6, r.y); await settle();
-		check('clic sulla scheda ' + (i + 1) + ': scorre a #quanto-costa sotto la testata', (await ev('location.hash')) === '#quanto-costa' && (await nearNav('#quanto-costa')) === 'ok', (await ev('location.hash')) + ' ' + (await nearNav('#quanto-costa')));
-	}
-
 	// ---- Stelle della hero -------------------------------------------------------------------------------------------
 	await jump(0); await ev(`history.replaceState(null,'',location.pathname+location.search)`);
 	const st = await rectOf('.sg-hero__social');
@@ -109,9 +99,6 @@ withChrome(BIN, URL, { port: 9348, width: WIDTH, mobile: WIDTH < 800, height: WI
 	check('riduci movimento: scorrimento senza animazione', (await ev(`getComputedStyle(document.documentElement).scrollBehavior`)) === 'auto', await ev(`getComputedStyle(document.documentElement).scrollBehavior`));
 	await jump(0); await ev(`history.replaceState(null,'',location.pathname+location.search)`);
 	await jump(0);
-	const r2 = await centerOn('.sg-offers__row', 0);
-	await click(r2.x, r2.y); await sleep(150);
-	check('riduci movimento: la scheda porta a #quanto-costa gia dopo 150 ms', (await nearNav('#quanto-costa')) === 'ok', await nearNav('#quanto-costa'));
 	if (WIDTH < 1024) {
 		await ev(`document.getElementById('lead-hero').scrollIntoView({ behavior: 'instant', block: 'center' })`);
 		await sleep(200);
@@ -123,50 +110,21 @@ withChrome(BIN, URL, { port: 9348, width: WIDTH, mobile: WIDTH < 800, height: WI
 	// ---- TICKET-85 -----------------------------------------------------------------------------------------------------------------
 	await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
 	await ev(`(function(){ var st=document.createElement('style'); st.id='qa-instant'; st.textContent='html{scroll-behavior:auto !important}'; document.head.appendChild(st); return 'ok'; })()`);
-	const calcLinks = JSON.parse(await ev(`JSON.stringify(Array.prototype.filter.call(document.querySelectorAll('a'), function(a){ return /Calcola il preventivo gratis/.test(a.textContent); }).map(function(a){ return { href: a.getAttribute('href'), vis: getComputedStyle(a).display !== 'none' }; }))`));
-	check('tutti i pulsanti "Calcola il preventivo gratis" portano a #quanto-costa (' + calcLinks.length + ' trovati)', calcLinks.length >= MIN_CALC && calcLinks.every(l => l.href === '#quanto-costa'), JSON.stringify(calcLinks.map(l => l.href)));
+	const ctaLinks = JSON.parse(await ev(`JSON.stringify(Array.prototype.filter.call(document.querySelectorAll('a'), function(a){ return /Richiamami gratis/.test(a.textContent); }).map(function(a){ return { href: a.getAttribute('href'), vis: getComputedStyle(a).display !== 'none' }; }))`));
+	check('tutti i pulsanti "Richiamami gratis" portano a #form (' + ctaLinks.length + ' trovati)', ctaLinks.length >= MIN_CTA && ctaLinks.every(l => l.href === '#form'), JSON.stringify(ctaLinks.map(l => l.href)));
 	await jump(0); await ev(`history.replaceState(null,'',location.pathname+location.search)`);
 	const cbtn = await centerOn('.sg-cta', 0);
 	await click(cbtn.x, cbtn.y); await settle();
-	check('clic su "Calcola il preventivo gratis" (Confrontiamo): scorre al calcolatore', (await ev('location.hash')) === '#quanto-costa' && (await nearNav('#quanto-costa')) === 'ok', (await ev('location.hash')) + ' ' + (await nearNav('#quanto-costa')));
+	check('clic su "Richiamami gratis" (Confrontiamo): scorre al form', (await ev('location.hash')) === '#form', await ev('location.hash'));
 	if (WIDTH >= 1024) {
 		await jump(0); await ev(`history.replaceState(null,'',location.pathname+location.search)`);
 		const hb = await rectOf('.landing-nav__cta--full');
 		await click(hb.x, hb.y); await settle();
-		check('clic su "Calcola il preventivo gratis" della testata: scorre al calcolatore', (await ev('location.hash')) === '#quanto-costa' && (await nearNav('#quanto-costa')) === 'ok', await nearNav('#quanto-costa'));
+		check('clic su "Richiamami gratis" della testata: il form e' + "'" + ' in vista, focus sul cellulare', (await ev(`document.activeElement.name`)) === 'cellulare' || (await ev('location.hash')) === '#form', (await ev('location.hash')) + ' ' + (await ev(`document.activeElement.name`)));
 	}
 
-	// Calcolatore -> form precompilato
-	await ev(`(function(){ var root=document.querySelector('[data-estimator]'); var r=root.querySelector('input[name=mq]'); r.value=120; r.dispatchEvent(new Event('input',{bubbles:true})); root.querySelector('input[name=tipo][value="Fine affitto"]').click(); var ex=root.querySelectorAll('input[name=extra]'); ex[0].click(); ex[1].click(); return 'ok'; })()`);
-	await sleep(1200);
-	const secondary = await ev(`(function(){ var b=document.querySelector('.sg-calc__result [data-submit]'); var r=b.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`);
-	await jump(0); await ev(`history.replaceState(null,'',location.pathname+location.search)`);
-	await ev(`window.dataLayer.length = 0`);
-	const bk = await centerOn('[data-calc-book]');
-	const bkVis = await ev(`!document.querySelector('[data-calc-book]').hidden`);
-	await click(bk.x, bk.y); await settle();
-	const pf = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); var c=f.querySelector('input[name=tipoPulizia]'); return JSON.stringify({ tipo: c && c.getAttribute('data-label'), key: c && c.value, focus: document.activeElement.name, hash: location.hash, top: Math.round(document.getElementById('form').getBoundingClientRect().top), nav: document.querySelector('.landing-nav').getBoundingClientRect().height, ev: window.dataLayer.filter(function(x){ return x.event === 'marketing_cta_click'; }) }); })()`));
-	check('calcolatore: il pulsante di prenotazione e visibile accanto all invio per sola email', bkVis && secondary);
-	check('"Prenota il sopralluogo con questi dati": scorre a #form, tipo Fine affitto nel form, focus sul cellulare', pf.hash === '#form' && pf.tipo === 'Fine affitto' && pf.key === 'fine-affitto' && pf.focus === 'cellulare' && Math.abs(pf.top - pf.nav) <= 24, JSON.stringify(pf));
-	check('evento marketing_cta_click {landing, cta_position:calcolatore}', pf.ev.length === 1 && pf.ev[0].landing === EXPECT_LANDING && pf.ev[0].cta_position === 'calcolatore', JSON.stringify(pf.ev));
-	check('nessuna chiamata a /api/leads dal calcolatore verso il form', apiCalls.length === 0, apiCalls.join(' | '));
-
 	// Ancore #prezzi e #cosa-include, #form assente, nessun form
-	const idsGone = (ids) => "(function(){ var ids=" + JSON.stringify(ids) + "; window.__errs=[]; window.addEventListener('error', function(e){ window.__errs.push(String(e.message)); }); new MutationObserver(function(){ ids.forEach(function(i){ var el=document.getElementById(i); if (el) el.removeAttribute('id'); }); }).observe(document,{childList:true,subtree:true}); })();";
-	let hook = await send('Page.addScriptToEvaluateOnNewDocument', { source: idsGone(['form']) });
-	await send('Page.navigate', { url: URL.split('#')[0] }); await sleep(4000);
-	await ev(`(function(){ var st=document.createElement('style'); st.textContent='html{scroll-behavior:auto !important}'; document.head.appendChild(st); return 'ok'; })()`);
-	const bkB = await centerOn('[data-calc-book]');
-	await click(bkB.x, bkB.y); await settle();
-	const fb = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-bottom'); return JSON.stringify({ hash: location.hash, key: f.querySelector('[name=tipoPulizia]').value, focus: document.activeElement.id, hidden: document.querySelector('[data-calc-book]').hidden }); })()`));
-	check('#form assente: il pulsante usa #form-bottom (scorre, precompila il tipo di default del calcolatore, focus sul cellulare)', fb.hash === '#form-bottom' && fb.key === 'post-ristrutturazione' && fb.focus === 'lead-bottom-cellulare' && !fb.hidden, JSON.stringify(fb));
-	await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: hook.result.identifier });
-	hook = await send('Page.addScriptToEvaluateOnNewDocument', { source: idsGone(['form', 'form-bottom']) });
-	await send('Page.navigate', { url: URL.split('#')[0] }); await sleep(4000);
-	check('#form e #form-bottom assenti: il pulsante non e mostrato', (await ev(`document.querySelector('[data-calc-book]').hidden`)) === true);
-	await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: hook.result.identifier });
-
-	for (const [anchor, sel] of [['prezzi', '#quanto-costa'], ['cosa-include', '#quando-serve']]) {
+	for (const [anchor, sel] of [['cosa-include', '#quando-serve']]) {
 		await send('Page.navigate', { url: 'about:blank' }); await sleep(300);
 		await send('Page.navigate', { url: URL.split('#')[0] + '#' + anchor }); await sleep(5000);
 		const pos = JSON.parse(await ev(`(function(){ var a=document.getElementById(${JSON.stringify(anchor)}); var sec=document.querySelector(${JSON.stringify(sel)}); var nav=document.querySelector('.landing-nav').getBoundingClientRect().height; return JSON.stringify({ exists: !!a, inSection: !!(a && sec && sec.contains(a)), top: a ? Math.round(a.getBoundingClientRect().top) : null, nav: nav, secTop: sec ? Math.round(sec.getBoundingClientRect().top) : null, scrollY: scrollY }); })()`));

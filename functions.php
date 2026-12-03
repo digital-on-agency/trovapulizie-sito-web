@@ -200,7 +200,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	// Solo sull'hub: la barra fissa non esiste sulla Home.
 	$moduli_hub       = array( 'sticky-cta', 'price-estimator' );
 	// Landing Sgrosso (ADR-004): barra fissa doppia; form lead a un campo (TICKET-158).
-	$moduli_sgrosso   = array( 'sticky-cta', 'scenario-tabs', 'sgrosso-estimator', 'lead-form' );
+	$moduli_sgrosso   = array( 'sticky-cta', 'scenario-tabs', 'lead-form' );
 	// Guida prezzi (TICKET-96): barra fissa, calcolatore (prima del form: il precompilato del calcolatore usa tpLeadFormPrefill) e form lead.
 	$moduli_guida     = array( 'sticky-cta', 'sgrosso-estimator', 'lead-form' );
 	// Coreografia della sola Home (ADR-002): telefono pinnato, sequenza schermate, video hero.

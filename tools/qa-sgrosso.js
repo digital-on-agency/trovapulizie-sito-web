@@ -7,8 +7,9 @@
 // il server col campo trappola), slow (risposta ritardata, per il doppio invio).
 // Verifica: struttura del form (solo cellulare, riga privacy, nessuna casella), validazione, le due chiamate con i
 // corpi della SPEC (US-01), l'evento preventivo_sgrosso_submitted una sola volta, gli errori di rete e server, il campo
-// trappola, il precompilato del calcolatore, la thank-you (US-02: WhatsApp precompilato, nessun coupon) e il calcolatore
-// atomico (invariato, con la thank-you nella vista di prima, senza coupon). Esce con 1 se un controllo fallisce.
+// trappola e la thank-you (US-02: WhatsApp precompilato, nessun coupon). Il calcolatore non c'e' piu' sulle landing (controllo
+// di assenza); sulla guida prezzi (EXPECT_LANDING=prezzi-pulizie), dove resta, si provano ancora il precompilato e il
+// calcolatore atomico con la thank-you nella vista di prima. Esce con 1 se un controllo fallisce.
 // Con [cartella-screenshot] salva il form, l'errore di invio e la thank-you.
 const { withChrome } = require('./lib/cdp');
 const fs = require('fs');
@@ -196,27 +197,32 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	await sleep(4500);
 	check('dopo la risposta lenta: un solo contatto, una sola opportunita, un solo evento', contactCalls().length === 1 && oppCalls().length === 1 && (await events()).filter(e => e.event === 'preventivo_sgrosso_submitted').length === 1, contactCalls().length + '/' + oppCalls().length);
 
-	// ---- Precompilato del calcolatore ----------------------------------------------------------------------------------------
+	// ---- Nessun calcolatore sulle landing Sgrosso (rimosso su richiesta di Guido, 03/12) ----------------------------------------
+	// Sulla guida prezzi il calcolatore resta (decisione aperta): li' il precompilato e la vista legacy della thank-you
+	// hanno ancora un chiamante e si provano come prima.
 	await load();
-	const hasCalc = await ev(`!!document.querySelector('[data-calc-book]')`);
-	if (hasCalc) {
+	const hasCalc = await ev(`!!document.querySelector('[data-estimator]')`);
+	if (EXPECT_LANDING !== 'prezzi-pulizie') {
+		check('landing Sgrosso: nessun calcolatore, nessun form atomico, nessuna ancora #quanto-costa', !hasCalc && !(await ev(`!!document.querySelector('[data-lead-atomic], [data-calc-book], #quanto-costa')`)), String(hasCalc));
+		check('il tipo di pulizia viene dalla landing: campo nascosto con la chiave ' + EXPECT_TIPO, (await ev(`(document.querySelector('#lead-hero input[name=tipoPulizia]')||{}).value`)) === EXPECT_TIPO, await ev(`(document.querySelector('#lead-hero input[name=tipoPulizia]')||{}).value`));
+	} else {
 		const pre = JSON.parse(await ev(`(function(){ var f=document.getElementById('lead-hero'); var ok=window.tpLeadFormPrefill(f,{tipo:'Trasloco',mq:80,extra:2}); var t=f.querySelector('input[name=tipoPulizia]'); return JSON.stringify({ ok: ok, key: t.value, label: t.getAttribute('data-label') }); })()`));
-		check('tpLeadFormPrefill: sceglie il tipo dall etichetta del calcolatore', pre.ok === true && pre.key === 'trasloco' && pre.label === 'Trasloco', JSON.stringify(pre));
+		check('guida prezzi, tpLeadFormPrefill: sceglie il tipo dall etichetta del calcolatore', pre.ok === true && pre.key === 'trasloco' && pre.label === 'Trasloco', JSON.stringify(pre));
 		await fillOk(); await submit(); await sleep(1500);
 		const pc = oppCalls()[0];
-		check('dopo il calcolatore: datiPulizia col tipo scelto, mq ed extra nelle note, nessuna superficie', !!pc && pc.body.datiPulizia.tipoPulizia === 'trasloco' && pc.body.note === 'Trasloco · form un campo · 80mq (calcolatore) · 2 extra' && !('superficieMq' in pc.body) && (await events())[0].tipoPulizia === 'trasloco', JSON.stringify(pc && pc.body.note));
-	}
+		check('guida prezzi, dopo il calcolatore: datiPulizia col tipo scelto, mq ed extra nelle note', !!pc && pc.body.datiPulizia.tipoPulizia === 'trasloco' && pc.body.note === 'Trasloco · form un campo · 80mq (calcolatore) · 2 extra' && !('superficieMq' in pc.body), JSON.stringify(pc && pc.body.note));
 
-	// ---- Calcolatore (form atomico, invariato) e thank-you nella vista di prima ----------------------------------------------
-	await load();
-	await ev(`(function(){ var f=document.querySelector('[data-lead-atomic]'); var e=f.querySelector('[name=email]'); e.value='qa-calc@example.com'; e.dispatchEvent(new Event('input',{bubbles:true})); f.querySelector('input[name=consentPrivacy]').checked=true; f.requestSubmit(); return 'ok'; })()`);
-	await sleep(1500);
-	const ca = real().find(c => c.method === 'POST');
-	check('calcolatore: POST atomico invariato', !!ca && ca.body.tipo === 'b2c' && ca.body.email === 'qa-calc@example.com' && ca.body.zona === 'Non specificata (calcolatore)' && /^Calcolatore: \d+mq · .+ · extra: nessuno · stima \d+-\d+€$/.test(ca.body.note) && ca.body.consentPrivacy === true && !ca.body.contactOnly, JSON.stringify(ca && ca.body));
-	check('calcolatore: navigazione a /thank-you/', (await ev('location.pathname')) === '/thank-you/', await ev('location.pathname'));
-	await waitTy();
-	const lg = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var vis=function(el){ return !!el && el.offsetParent!==null; }; return JSON.stringify({ wa: vis(m.querySelector('[data-ty-wa]')), grid: vis(m.querySelector('.ty__grid')), coupon: !!m.querySelector('[data-val=coupon], .ty__coupon'), email: (m.querySelector('[data-val=email]')||{}).textContent, input: (m.querySelector('#ty-email')||{}).value }); })()`));
-	check('thank-you dal calcolatore: vista di prima (riepilogo, signup con email), senza WhatsApp e senza riga coupon', !lg.wa && lg.grid && !lg.coupon && lg.email === 'qa-calc@example.com' && lg.input === 'qa-calc@example.com', JSON.stringify(lg));
+		// Calcolatore (form atomico, invariato) e thank-you nella vista di prima
+		await load();
+		await ev(`(function(){ var f=document.querySelector('[data-lead-atomic]'); var e=f.querySelector('[name=email]'); e.value='qa-calc@example.com'; e.dispatchEvent(new Event('input',{bubbles:true})); f.querySelector('input[name=consentPrivacy]').checked=true; f.requestSubmit(); return 'ok'; })()`);
+		await sleep(1500);
+		const ca = real().find(c => c.method === 'POST');
+		check('calcolatore: POST atomico invariato', !!ca && ca.body.tipo === 'b2c' && ca.body.email === 'qa-calc@example.com' && ca.body.zona === 'Non specificata (calcolatore)' && ca.body.consentPrivacy === true && !ca.body.contactOnly, JSON.stringify(ca && ca.body));
+		check('calcolatore: navigazione a /thank-you/', (await ev('location.pathname')) === '/thank-you/', await ev('location.pathname'));
+		await waitTy();
+		const lg = JSON.parse(await ev(`(function(){ var m=document.querySelector('main.ty'); var vis=function(el){ return !!el && el.offsetParent!==null; }; return JSON.stringify({ wa: vis(m.querySelector('[data-ty-wa]')), grid: vis(m.querySelector('.ty__grid')), coupon: !!m.querySelector('[data-val=coupon], .ty__coupon'), email: (m.querySelector('[data-val=email]')||{}).textContent, input: (m.querySelector('input[name=email]')||{}).value }); })()`));
+		check('thank-you dal calcolatore: vista di prima (riepilogo, signup con email), senza WhatsApp e senza riga coupon', !lg.wa && lg.grid && !lg.coupon && lg.email === 'qa-calc@example.com' && lg.input === 'qa-calc@example.com', JSON.stringify(lg));
+	}
 
 	const ko = checks.filter(c => !c[1]).length;
 	console.log(ko ? 'ESITO: ' + ko + ' controlli falliti su ' + checks.length : 'ESITO: verde (' + checks.length + ' controlli)');

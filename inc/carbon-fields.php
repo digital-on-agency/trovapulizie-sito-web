@@ -318,7 +318,7 @@ add_action( 'carbon_fields_register_fields', function () {
 			Field::make( 'text', 'sg_nav_phone', __( 'Telefono in testata' ) )
 				->set_help_text( __( 'Vuoto = 06 9151 6075. Il link tel: si ricava dalle sole cifre.' ) ),
 			Field::make( 'text', 'sg_nav_cta', __( 'Testo della CTA in testata' ) )
-				->set_help_text( __( 'Vuoto = "Calcola il preventivo gratis". Porta al calcolatore (#quanto-costa); il link corto "Sopralluogo gratuito" su mobile porta al form.' ) ),
+				->set_help_text( __( 'Vuoto = "Richiamami gratis". Porta al form (#form); il link corto "Sopralluogo gratuito" su mobile porta al form.' ) ),
 		) )
 		->add_tab( __( 'Hero' ), array(
 			Field::make( 'text', 'sg_hero_eyebrow', __( 'Pillola sopra il titolo' ) )->set_help_text( $sg_variant_help ),
@@ -351,8 +351,8 @@ add_action( 'carbon_fields_register_fields', function () {
 					Field::make( 'text', 'title', __( 'Titolo' ) ),
 					Field::make( 'text', 'description', __( 'Descrizione' ) ),
 				) ),
-			Field::make( 'text', 'sg_cmp_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Calcola il preventivo gratis".' ) ),
-			Field::make( 'text', 'sg_cmp_cta_link', __( 'Bottone: link' ) )->set_help_text( __( 'Vuoto = #quanto-costa (il calcolatore).' ) ),
+			Field::make( 'text', 'sg_cmp_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Richiamami gratis".' ) ),
+			Field::make( 'text', 'sg_cmp_cta_link', __( 'Bottone: link' ) )->set_help_text( __( 'Vuoto = #form.' ) ),
 			Field::make( 'separator', 'sg_cmp_card_sep', __( 'Card "Preventivi a confronto"' ) ),
 			Field::make( 'text', 'sg_cmp_card_title', __( 'Titolo card' ) )->set_help_text( __( 'Vuoto = "Preventivi a confronto".' ) ),
 			Field::make( 'text', 'sg_cmp_card_disclaimer', __( 'Riga sotto il titolo' ) )->set_help_text( __( 'Vuoto = "Esempio illustrativo di come funziona il confronto". Le offerte non sono imprese reali: la riga resta.' ) ),
@@ -390,27 +390,8 @@ add_action( 'carbon_fields_register_fields', function () {
 			Field::make( 'textarea', 'sg_when_areas', __( 'Lista delle aree (una per riga)' ) )->set_help_text( __( 'Vuoto = Cucina / Bagni e calcare / Dietro i mobili / Vetri e infissi / Soffitti / Pavimenti.' ) ),
 			Field::make( 'text', 'sg_when_areas_title', __( 'Titolo del riquadro aree' ) )->set_help_text( __( 'Vuoto = "Tutte le aree, sempre".' ) ),
 			Field::make( 'textarea', 'sg_when_areas_text', __( 'Testo sotto le aree' ) )->set_help_text( __( 'Vuoto = "Lo sgrosso copre tutte le stanze a fondo. Cambia il focus in base alla tua situazione."' ) ),
-			Field::make( 'text', 'sg_when_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Calcola il preventivo gratis".' ) ),
-			Field::make( 'text', 'sg_when_cta_link', __( 'Bottone: link' ) )->set_help_text( __( 'Vuoto = #quanto-costa (il calcolatore).' ) ),
-		) )
-		->add_tab( __( 'Quanto costa' ), array(
-			Field::make( 'text', 'sg_calc_eyebrow', __( 'Pillola sopra il titolo' ) )->set_help_text( __( 'Vuoto = CALCOLA LA STIMA.' ) ),
-			Field::make( 'text', 'sg_calc_title', __( 'Titolo (H2)' ) )->set_help_text( $sg_variant_help ),
-			Field::make( 'text', 'sg_calc_subtitle', __( 'Sottotitolo' ) )->set_help_text( __( 'Vuoto = "Fai una stima in 10 secondi. Senza registrarti."' ) ),
-			Field::make( 'textarea', 'sg_calc_types', __( 'Tipi di intervento (uno per riga)' ) )->set_help_text( __( 'Vuoto = Post-ristrutturazione / Trasloco / Fine affitto / Prima pulizia a fondo. Il tipo preselezionato e\' quello della variante.' ) ),
-			Field::make( 'textarea', 'sg_calc_extras', __( 'Extra (uno per riga)' ) )->set_help_text( __( 'Vuoto = Forno e cappa / Vetri e infissi / Balconi e terrazzi / Sanificazione a vapore.' ) ),
-			Field::make( 'separator', 'sg_calc_coef_sep', __( 'Formula: base = fisso + mq x euro/mq; minimo = base + extra x costo minimo; massimo = base x moltiplicatore + extra x costo massimo; arrotondati alla decina' ) ),
-			Field::make( 'text', 'sg_calc_base', __( 'Fisso (euro)' ) )->set_default_value( '200' ),
-			Field::make( 'text', 'sg_calc_per_mq', __( 'Euro al metro quadro' ) )->set_default_value( '2.2' ),
-			Field::make( 'text', 'sg_calc_extra_min', __( 'Costo minimo di un extra (euro)' ) )->set_default_value( '25' ),
-			Field::make( 'text', 'sg_calc_extra_max', __( 'Costo massimo di un extra (euro)' ) )->set_default_value( '40' ),
-			Field::make( 'text', 'sg_calc_max_mult', __( 'Moltiplicatore del massimo' ) )->set_default_value( '1.35' ),
-			Field::make( 'text', 'sg_calc_mq_default', __( 'Metri quadri iniziali' ) )->set_default_value( '100' ),
-			Field::make( 'separator', 'sg_calc_card_sep', __( 'Card del risultato' ) ),
-			Field::make( 'text', 'sg_calc_result_label', __( 'Etichetta sopra il prezzo' ) )->set_help_text( __( 'Vuoto = STIMA INDICATIVA.' ) ),
-			Field::make( 'text', 'sg_calc_cta_title', __( 'Titolo del form' ) )->set_help_text( __( 'Vuoto = "Ricevi il preventivo esatto".' ) ),
-			Field::make( 'text', 'sg_calc_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Ricevi il preventivo".' ) ),
-			Field::make( 'textarea', 'sg_calc_note', __( 'Nota sotto il bottone' ) )->set_help_text( __( 'Vuoto = "Prezzo indicativo. Quello fisso, senza sorprese, lo confermiamo dopo il sopralluogo gratuito."' ) ),
+			Field::make( 'text', 'sg_when_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Richiamami gratis".' ) ),
+			Field::make( 'text', 'sg_when_cta_link', __( 'Bottone: link' ) )->set_help_text( __( 'Vuoto = #form.' ) ),
 		) )
 		->add_tab( __( 'Come funziona' ), array(
 			Field::make( 'text', 'sg_hiw_eyebrow', __( 'Pillola sopra il titolo' ) )->set_help_text( __( 'Vuoto = COME FUNZIONA.' ) ),

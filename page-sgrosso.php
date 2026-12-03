@@ -41,13 +41,8 @@ if ( ! $hero_bullets ) {
 	);
 }
 
-// Ancore interne (TICKET-86): i link verso #quanto-costa e #recensioni escono solo se la sezione di arrivo esiste
-// nella variante. Calcolatore: sgrosso-estimator.php non produce nulla senza tipi; recensioni: reviews-marquee.php
-// scarta le voci senza testo e, senza voci, non produce nulla.
-$calc_types = tp_lines( carbon_get_the_post_meta( 'sg_calc_types' ) );
-if ( ! $calc_types ) {
-	$calc_types = array( 'Post-ristrutturazione', 'Trasloco', 'Fine affitto', 'Prima pulizia a fondo' );
-}
+// Ancore interne (TICKET-86): il link verso #recensioni esce solo se la sezione di arrivo esiste nella variante
+// (reviews-marquee.php scarta le voci senza testo e, senza voci, non produce nulla).
 $sg_reviews = carbon_get_the_post_meta( 'sg_reviews' );
 if ( ! $sg_reviews ) {
 	$sg_reviews = array(
@@ -56,7 +51,6 @@ if ( ! $sg_reviews ) {
 		array( 'author_name' => 'Anna F.', 'author_city' => 'EUR, Roma', 'avatar' => '', 'review_text' => "Dopo la ristrutturazione la casa era coperta di polvere di cantiere. In un giorno l'hanno resa pronta da abitare, vernice e stucco residui compresi." ),
 	);
 }
-$has_calc    = (bool) array_filter( array_map( 'trim', $calc_types ) );
 $has_reviews = (bool) array_filter( (array) $sg_reviews, function ( $r ) {
 	return ! empty( $r['review_text'] );
 } );
@@ -70,10 +64,10 @@ get_header( 'landing', array(
 	),
 	'phone_label'   => $phone_label,
 	'phone_href'    => $phone_href,
-	'cta_label'     => tp_sg_text( 'sg_nav_cta', $defaults, null, 'Calcola il preventivo gratis' ),
+	'cta_label'     => tp_sg_text( 'sg_nav_cta', $defaults, null, 'Richiamami gratis' ),
 	'cta_short'     => 'Sopralluogo gratuito',
 	'cta_href'      => '#form',
-	'cta_full_href' => $has_calc ? '#quanto-costa' : '#form', // "Calcola il preventivo gratis" porta al calcolatore (TICKET-85)
+	'cta_full_href' => '#form',
 	'cta_focus'     => true,
 ) );
 ?>
@@ -169,13 +163,13 @@ get_header( 'landing', array(
 		'title'           => tp_sg_text( 'sg_cmp_title', $defaults, null, "Confrontiamo tutta Roma\nTu paghi il prezzo migliore" ),
 		'subtitle'        => tp_sg_text( 'sg_cmp_subtitle', $defaults, 'confrontiamo_sub' ),
 		'pillars'         => $pillars,
-		'cta_label'       => tp_sg_text( 'sg_cmp_cta_label', $defaults, null, 'Calcola il preventivo gratis' ),
-		'cta_link'        => tp_sg_text( 'sg_cmp_cta_link', $defaults, null, $has_calc ? '#quanto-costa' : '#form' ),
+		'cta_label'       => tp_sg_text( 'sg_cmp_cta_label', $defaults, null, 'Richiamami gratis' ),
+		'cta_link'        => tp_sg_text( 'sg_cmp_cta_link', $defaults, null, '#form' ),
 		'card_title'      => tp_sg_text( 'sg_cmp_card_title', $defaults, null, 'Preventivi a confronto' ),
 		'card_disclaimer' => tp_sg_text( 'sg_cmp_card_disclaimer', $defaults, null, 'Esempio illustrativo di come funziona il confronto' ),
 		'card_chip'       => tp_sg_text( 'sg_cmp_card_chip', $defaults, null, 'Roma e provincia' ),
 		'offers'          => $offers,
-		'offer_link'      => $has_calc ? '#quanto-costa' : '',
+		'offer_link'      => '',
 		'team'            => array(
 			'image'   => carbon_get_the_post_meta( 'sg_cmp_team_image' ) ?: tp_theme_asset( 'assets/img/sgrosso/sgrosso-confronto-team-photo.webp' ),
 			'image_alt' => tp_img_alt( carbon_get_the_post_meta( 'sg_cmp_team_image' ), 'Due addette di una ditta di pulizie al lavoro in un appartamento a Roma, con mocio, secchi e cartello di pavimento bagnato' ),
@@ -221,8 +215,8 @@ get_header( 'landing', array(
 		'all_areas'   => $all_areas,
 		'areas_title' => tp_sg_text( 'sg_when_areas_title', $defaults, null, 'Tutte le aree, sempre' ),
 		'areas_text'  => tp_sg_text( 'sg_when_areas_text', $defaults, null, 'Lo sgrosso copre tutte le stanze a fondo. Cambia il focus in base alla tua situazione.' ),
-		'cta_label'   => tp_sg_text( 'sg_when_cta_label', $defaults, null, 'Calcola il preventivo gratis' ),
-		'cta_link'    => tp_sg_text( 'sg_when_cta_link', $defaults, null, $has_calc ? '#quanto-costa' : '#form' ),
+		'cta_label'   => tp_sg_text( 'sg_when_cta_label', $defaults, null, 'Richiamami gratis' ),
+		'cta_link'    => tp_sg_text( 'sg_when_cta_link', $defaults, null, '#form' ),
 		'anchor_aliases' => array( 'cosa-include' ), // sitelink Ads: la sezione che dice cosa comprende il servizio (TICKET-85)
 		'default'     => $defaults['scenario'],
 		'show_tabs'   => 'sgrosso-casa' === $variant,
@@ -234,7 +228,7 @@ get_header( 'landing', array(
 	$hiw_steps = carbon_get_the_post_meta( 'sg_hiw_steps' );
 	if ( ! $hiw_steps ) {
 		$hiw_steps = array(
-			array( 'title' => 'Invii la richiesta', 'description' => 'Compili il form in 2 minuti: tipo di casa e contatti. Ti ricontattiamo entro 1 ora negli orari di servizio.' ),
+			array( 'title' => 'Invii la richiesta', 'description' => 'Lasci il tuo cellulare, bastano pochi secondi. Ti richiamiamo entro 1 ora negli orari di servizio.' ),
 			array( 'title' => 'Ricevi il preventivo', 'description' => 'Una ditta verificata valuta metratura e stato della casa e ti dà un prezzo fisso. Sopralluogo gratuito solo se serve.' ),
 			array( 'title' => 'Fissi la data', 'description' => 'Scegli quando: la ditta verificata fa lo sgrosso. Tu ritrovi la casa pronta da vivere.' ),
 		);
@@ -244,39 +238,6 @@ get_header( 'landing', array(
 		'title'    => tp_sg_text( 'sg_hiw_title', $defaults, null, 'Dal sopralluogo alla casa pulita' ),
 		'subtitle' => tp_sg_text( 'sg_hiw_subtitle', $defaults, null, 'Tre passaggi, senza sorprese.' ),
 		'steps'    => $hiw_steps,
-	) );
-
-	// Quanto costa (TICKET-46): calcolatore con la formula del live, tipo preselezionato dalla variante.
-	$calc_extras = tp_lines( carbon_get_the_post_meta( 'sg_calc_extras' ) );
-	if ( ! $calc_extras ) {
-		$calc_extras = array( 'Forno e cappa', 'Vetri e infissi', 'Balconi e terrazzi', 'Sanificazione a vapore' );
-	}
-	$scenario_labels = array( 'post-ristrutturazione' => 'Post-ristrutturazione', 'trasloco' => 'Trasloco', 'fine-affitto' => 'Fine affitto', 'prima-pulizia-a-fondo' => 'Prima pulizia a fondo' );
-	$calc_num = function ( $field, $fallback ) {
-		$v = str_replace( ',', '.', (string) carbon_get_the_post_meta( $field ) );
-		return is_numeric( $v ) ? (float) $v : $fallback;
-	};
-	$coef_def      = tp_sgrosso_coef(); // coefficienti di default: inc/prezzi.php, la stessa formula della guida prezzi
-	get_template_part( 'template-parts/sgrosso-estimator', null, array(
-		'eyebrow'       => tp_sg_text( 'sg_calc_eyebrow', $defaults, null, 'CALCOLA LA STIMA' ),
-		'title'         => tp_sg_text( 'sg_calc_title', $defaults, 'calc_h2' ),
-		'subtitle'      => tp_sg_text( 'sg_calc_subtitle', $defaults, null, 'Fai una stima in 10 secondi. Senza registrarti.' ),
-		'types'         => $calc_types,
-		'default_type'  => $scenario_labels[ $defaults['scenario'] ] ?? $calc_types[0],
-		'extras'        => $calc_extras,
-		'mq_default'    => (int) $calc_num( 'sg_calc_mq_default', 100 ),
-		'coef'          => array(
-			'base'      => $calc_num( 'sg_calc_base', $coef_def['base'] ),
-			'per_mq'    => $calc_num( 'sg_calc_per_mq', $coef_def['per_mq'] ),
-			'extra_min' => $calc_num( 'sg_calc_extra_min', $coef_def['extra_min'] ),
-			'extra_max' => $calc_num( 'sg_calc_extra_max', $coef_def['extra_max'] ),
-			'max_mult'  => $calc_num( 'sg_calc_max_mult', $coef_def['max_mult'] ),
-		),
-		'result_label'  => tp_sg_text( 'sg_calc_result_label', $defaults, null, 'STIMA INDICATIVA' ),
-		'cta_title'     => tp_sg_text( 'sg_calc_cta_title', $defaults, null, 'Ricevi il preventivo esatto' ),
-		'cta_label'     => tp_sg_text( 'sg_calc_cta_label', $defaults, null, 'Ricevi il preventivo' ),
-		'note'          => tp_sg_text( 'sg_calc_note', $defaults, null, 'Prezzo indicativo. Quello fisso, senza sorprese, lo confermiamo dopo il sopralluogo gratuito.' ),
-		'landing'       => $landing,
 	) );
 
 	// Recensioni (TICKET-47): componente della Home in layout a griglia con la card a stelle; le tre voci del live
