@@ -65,6 +65,7 @@ function tp_legacy_map() {
 		'/pulizie-aziende-roma'     => '/roma/sgrosso-commerciale/',
 		'/pulizie-casa-roma'        => '/roma/',
 		'/zanzare-roma'             => '/roma/zanzare-disinfestazione/',
+		'/sgrosso-casa'            => '/roma/sgrosso-casa/',
 	);
 }
 
