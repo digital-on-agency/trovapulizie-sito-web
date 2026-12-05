@@ -3,8 +3,8 @@
  * Nessuna libreria.
  *
  * Form a un campo [data-lead-form] (template-parts/lead-form.php), stesso contratto della SPA
- * (front-end/src/lib/marketing/leads.ts, SPEC-landing-sgrosso §2). Il visitatore lascia il solo cellulare:
- *   POST  {api}/api/leads                          contactOnly:true, telefono, zona "Da definire al telefono",
+ * (front-end/src/lib/marketing/leads.ts, SPEC-landing-sgrosso §2). Il visitatore lascia nome, zona, metri quadri (facoltativi) e cellulare:
+ *   POST  {api}/api/leads                          contactOnly:true, nome, telefono, zona,
  *                                                  consentPrivacy:true, consentMarketing:false -> {contattoId, token}
  *   POST  {api}/api/leads/:contattoId/opportunita  token, tipo di pulizia della landing in datiPulizia, note con
  *                                                  l'etichetta del tipo e "form un campo"      -> {opportunitaId, token}
@@ -28,7 +28,6 @@
 	var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 	var KNOWN_FAKE = { '3123456789': 1, '3123456780': 1, '3216549870': 1, '3000000000': 1 };
 	var MSG_GENERIC = 'Invio non riuscito, riprova o chiamaci direttamente.';
-	var ZONA_DA_DEFINIRE = 'Da definire al telefono';
 	var MQ_MIN = 10, MQ_MAX = 500; // limiti dei metri quadri del calcolatore, per il precompilato
 	var THANK_YOU = '/thank-you/';
 
@@ -144,7 +143,7 @@
 
 	/* ---- Form a un campo (landing Sgrosso) ------------------------------------------------------- */
 	// Il lead nasce al primo invio valido con le due chiamate di sempre: POST /api/leads (contactOnly) e POST
-	// /api/leads/:contattoId/opportunita. Solo cellulare: niente nome, niente email, zona "Da definire al telefono".
+	// /api/leads/:contattoId/opportunita. Nome, zona, metri quadri facoltativi e cellulare: niente email.
 	function initOneField(form) {
 		var landing = form.getAttribute('data-landing') || '';
 		var ctaPosition = form.getAttribute('data-cta-position') || 'hero';
@@ -227,7 +226,7 @@
 			var p = Promise.resolve();
 			if (!state.contattoId) {
 				var body = Object.assign({
-					tipo: 'b2c', telefono: telefono(), zona: ZONA_DA_DEFINIRE,
+					tipo: 'b2c', nome: val(form, 'nome'), telefono: telefono(), zona: val(form, 'zona'),
 					consentPrivacy: true, consentMarketing: false, honeypot: val(form, 'website'),
 					contactOnly: true, pageUrl: pageUrl()
 				}, utm());
@@ -238,7 +237,8 @@
 			return p.then(function () {
 				if (!state.contattoId || !state.contattoToken || state.opportunitaId) return null;
 				var body = {
-					token: state.contattoToken, tipo: 'b2c', zona: ZONA_DA_DEFINIRE, note: note(),
+					token: state.contattoToken, tipo: 'b2c', zona: val(form, 'zona'), note: note(),
+					superficieMq: val(form, 'mq') || undefined,
 					datiPulizia: { tipoPulizia: tipoPulizia(), _step: 1, _completo: false }, gclid: gclid(), pageUrl: pageUrl()
 				};
 				return call(form, 'POST', '/api/leads/' + encodeURIComponent(state.contattoId) + '/opportunita', body).then(function (r) {
@@ -267,7 +267,10 @@
 				});
 			}
 			var mq = parseInt(d.mq, 10);
-			state.mq = isNaN(mq) ? 0 : Math.min(MQ_MAX, Math.max(MQ_MIN, mq));
+			var mqClamped = isNaN(mq) ? 0 : Math.min(MQ_MAX, Math.max(MQ_MIN, mq));
+			var mqInput = form.querySelector('input[name="mq"]');
+			if (mqInput && mqClamped) mqInput.value = String(mqClamped);
+			state.mq = mqInput ? 0 : mqClamped;
 			state.extra = Math.max(0, parseInt(d.extra, 10) || 0);
 			clearErrors(form);
 			return true;
@@ -277,7 +280,13 @@
 			e.preventDefault();
 			if (form.classList.contains('is-busy')) return;
 			clearErrors(form);
-			if (!validatePhone(true)) { focusInvalid(); return; }
+			var ok = true;
+			if (!val(form, 'nome')) { setError(form, 'nome', 'Nome obbligatorio'); ok = false; }
+			if (!val(form, 'zona')) { setError(form, 'zona', 'Indica zona o CAP'); ok = false; }
+			var mqv = val(form, 'mq');
+			if (mqv && (!/^\d+$/.test(mqv) || +mqv < MQ_MIN || +mqv > MQ_MAX)) { setError(form, 'mq', 'Inserisci un valore tra ' + MQ_MIN + ' e ' + MQ_MAX + ' mq'); ok = false; }
+			if (!validatePhone(true)) ok = false;
+			if (!ok) { focusInvalid(); return; }
 			busy(form, true);
 			submitLead().catch(showSendError).finally(function () { busy(form, false); });
 		});

@@ -439,7 +439,7 @@ add_action( 'carbon_fields_register_fields', function () {
 			Field::make( 'text', 'sg_cta_title', __( 'Titolo (H2)' ) )->set_help_text( $sg_variant_help ),
 			Field::make( 'textarea', 'sg_cta_subtitle', __( 'Sottotitolo' ) )->set_help_text( __( 'Vuoto = "Un sopralluogo gratuito, un prezzo fisso, una ditta verificata. Al resto pensa lei."' ) ),
 			Field::make( 'textarea', 'sg_cta_bullets', __( 'Punti (uno per riga)' ) )->set_help_text( __( 'Vuoto = i quattro del live.' ) ),
-			Field::make( 'image', 'sg_cta_image', __( 'Mascotte' ) )->set_value_type( 'url' )->set_help_text( __( 'Vuota = polpo del tema. Solo su desktop.' ) ),
+			Field::make( 'image', 'sg_cta_image', __( 'Mascotte' ) )->set_value_type( 'url' )->set_help_text( __( 'Vuota = nessuna mascotte. Solo su desktop.' ) ),
 		) );
 
 	// Footer — Figma 3564:167. Theme Options > Footer, valido per tutte le pagine (footer.php)

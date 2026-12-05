@@ -1,8 +1,8 @@
 <?php
 /**
- * Form lead delle landing Sgrosso a un solo campo (SPEC-form-sgrosso-un-campo, TICKET-158; ADR-004): il visitatore
- * lascia il cellulare e basta. Tipo di pulizia = quello della landing (campo nascosto), zona = "Da definire al
- * telefono", privacy come riga di testo sotto il pulsante (nessuna casella). Nessun nome, nessuna email.
+ * Form lead delle landing Sgrosso a un passo (SPEC-form-sgrosso-un-campo, TICKET-158; ADR-004): nome, zona o CAP,
+ * metri quadri (facoltativi) e cellulare. Tipo di pulizia = quello della landing (campo nascosto), privacy come
+ * riga di testo sotto il pulsante (nessuna casella). Nessuna email.
  * Il comportamento (validazione del cellulare, le due chiamate alle rotte /api/leads, evento dataLayer, passaggio
  * alla thank-you) vive in assets/js/lead-form.js.
  * Senza JavaScript il bottone non fa nulla: e' voluto, il contratto dell'API richiede due chiamate con token e
@@ -48,6 +48,30 @@ $wa_href    = $args['wa_href'] ? $args['wa_href'] : ( $wa_parts ? $wa_parts['lin
 	<fieldset class="lead-form__step" data-step="1">
 		<legend class="lead-form__title"><?php echo esc_html( $args['title'] ); ?></legend>
 		<?php if ( $args['subtitle'] ) : ?><p class="lead-form__sub"><?php echo esc_html( $args['subtitle'] ); ?></p><?php endif; ?>
+
+		<div class="tp-field" data-field="nome">
+			<div class="tp-field__box">
+				<input id="<?php echo esc_attr( $p ); ?>-nome" name="nome" type="text" placeholder=" " autocomplete="name" required>
+				<label for="<?php echo esc_attr( $p ); ?>-nome">Nome *</label>
+			</div>
+			<p class="tp-field__error" data-error-for="nome" aria-live="polite"></p>
+		</div>
+
+		<div class="tp-field" data-field="zona">
+			<div class="tp-field__box">
+				<input id="<?php echo esc_attr( $p ); ?>-zona" name="zona" type="text" placeholder=" " autocomplete="address-level2" required>
+				<label for="<?php echo esc_attr( $p ); ?>-zona">Zona o CAP *</label>
+			</div>
+			<p class="tp-field__error" data-error-for="zona" aria-live="polite"></p>
+		</div>
+
+		<div class="tp-field" data-field="mq">
+			<div class="tp-field__box">
+				<input id="<?php echo esc_attr( $p ); ?>-mq" name="mq" type="number" inputmode="numeric" min="10" max="500" placeholder=" ">
+				<label for="<?php echo esc_attr( $p ); ?>-mq">Metri quadri</label>
+			</div>
+			<p class="tp-field__error" data-error-for="mq" aria-live="polite"></p>
+		</div>
 
 		<div class="tp-field tp-field--phone" data-field="cellulare">
 			<div class="tp-field__box">

@@ -137,7 +137,7 @@ get_header( 'landing', array(
 	if ( ! $trust_items ) {
 		$trust_items = array( 'Sopralluogo gratuito', 'Soddisfatti o ripuliamo', 'Verificati e assicurati', 'Roma e provincia' );
 	}
-	get_template_part( 'template-parts/trust-bar', null, array( 'items' => $trust_items ) );
+	get_template_part( 'template-parts/trust-bar', null, array( 'items' => $trust_items, 'one_row' => true ) );
 
 	// Confrontiamo tutta Roma (TICKET-43): pilastri, CTA e card del comparatore con i contenuti del live
 	// quando i campi sono vuoti. Le offerte sono un esempio dichiarato (COMPARISON_OFFERS del live).
@@ -297,7 +297,7 @@ get_header( 'landing', array(
 		'title'    => tp_sg_text( 'sg_cta_title', $defaults, 'cta_final_h2' ),
 		'subtitle' => tp_sg_text( 'sg_cta_subtitle', $defaults, null, 'Un sopralluogo gratuito, un prezzo fisso, una ditta verificata. Al resto pensa lei.' ),
 		'bullets'  => $cta_bullets,
-		'image'    => carbon_get_the_post_meta( 'sg_cta_image' ) ?: tp_theme_asset( 'assets/img/sgrosso/sgrosso-polpo-mascotte.webp' ),
+		'image'    => carbon_get_the_post_meta( 'sg_cta_image' ),
 		'form'     => array(
 			'id'           => 'lead-bottom',
 			'cta_position' => 'bottom',

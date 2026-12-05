@@ -25,7 +25,7 @@ const EXPECT_TIPO = process.env.EXPECT_TIPO || 'post-ristrutturazione';
 const TIPO_LABEL = { 'post-ristrutturazione': 'Post-ristrutturazione', 'trasloco': 'Trasloco', 'fine-affitto': 'Fine affitto', 'prima-pulizia-a-fondo': 'Prima pulizia a fondo' }[EXPECT_TIPO];
 const sep = BASE_URL.indexOf('?') === -1 ? '?' : '&';
 const URL = BASE_URL + sep + 'utm_source=google&utm_medium=cpc&utm_campaign=sgrosso&gclid=TESTGCLID';
-const ZONA = 'Da definire al telefono';
+const NOME = 'Mario Rossi', ZONA = 'Prati', MQ = '80';
 const MSG_ERRORE = 'Non siamo riusciti a inviare: riprova o scrivici su WhatsApp';
 
 const calls = [];
@@ -89,7 +89,7 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	const shotPage = async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await shot(SHOTS + '/' + name + '.png'); };
 	// Attende che la thank-you sia pronta (il test gira anche su macchine cariche): elemento presente e script eseguito.
 	const waitTy = async () => { for (let i = 0; i < 40; i++) { if ((await ev(`!!document.querySelector('main.ty [data-ty-wa]') && document.readyState === 'complete'`)) === true) break; await sleep(250); } await sleep(300); };
-	const fillOk = async (tel, id) => { await setf('cellulare', tel || '347 123 4568', id); };
+	const fillOk = async (tel, id) => { await setf('nome', NOME, id); await setf('zona', ZONA, id); await setf('mq', MQ, id); await setf('cellulare', tel || '347 123 4568', id); };
 
 	// ---- Struttura: hero e fondo pagina ------------------------------------------------------------------------
 	await load();
@@ -99,7 +99,7 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 			return JSON.stringify({ visible: visible, tipo: tipo ? tipo.value : '', tipoType: tipo ? tipo.type : '', label: tipo ? tipo.getAttribute('data-label') : '', checkbox: f.querySelectorAll('input[type=checkbox]').length, hp: !!f.querySelector('input[name=website]'),
 				btn: f.querySelector('[data-submit]').textContent.trim(), privacy: priv ? priv.textContent.replace(/\\s+/g,' ').trim() : '', privacyHref: pl ? pl.getAttribute('href') : '', privacyBelow: priv ? (priv.getBoundingClientRect().top >= f.querySelector('[data-submit]').getBoundingClientRect().bottom - 1) : false,
 				prefix: f.querySelector('select[name=prefisso]').value, steps: f.querySelectorAll('[data-step]').length, progress: !!f.querySelector('.lead-form__progress') }); })()`));
-		check(id + ': un solo campo visibile (cellulare con prefisso), nessuna casella, campo trappola presente', s.visible.slice().sort().join() === 'cellulare,prefisso' && s.checkbox === 0 && s.hp && s.steps === 1 && !s.progress && s.prefix === '+39', JSON.stringify(s));
+		check(id + ': campi visibili nome, zona, metri quadri, cellulare con prefisso; nessuna casella, campo trappola presente', s.visible.slice().sort().join() === 'cellulare,mq,nome,prefisso,zona' && s.checkbox === 0 && s.hp && s.steps === 1 && !s.progress && s.prefix === '+39', JSON.stringify(s));
 		check(id + ': bottone "Richiamami gratis" e riga privacy sotto il pulsante con link a /privacy/', s.btn === 'Richiamami gratis' && s.privacy === "Inviando accetti l'informativa privacy." && /\/privacy\/$/.test(s.privacyHref) && s.privacyBelow, JSON.stringify([s.btn, s.privacy, s.privacyHref]));
 		check(id + ': tipo di pulizia della landing in un campo nascosto (' + EXPECT_TIPO + ')', s.tipoType === 'hidden' && s.tipo === EXPECT_TIPO && s.label === TIPO_LABEL, JSON.stringify([s.tipoType, s.tipo, s.label]));
 	}
@@ -108,7 +108,10 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	// ---- Validazione del cellulare -------------------------------------------------------------------------------
 	await submit(); await sleep(300);
 	let evs = await events();
-	check('campo vuoto: errore "Numero obbligatorio", nessuna chiamata, nessun evento, focus sul cellulare', real().length === 0 && (await err('cellulare')) === 'Numero obbligatorio' && evs.length === 0 && (await focused()) === 'cellulare', JSON.stringify([await err('cellulare'), real().length, evs.length]));
+	check('campi vuoti: errori su nome, zona e cellulare, nessuna chiamata, nessun evento, focus sul nome', real().length === 0 && (await err('nome')) === 'Nome obbligatorio' && (await err('zona')) === 'Indica zona o CAP' && (await err('cellulare')) === 'Numero obbligatorio' && evs.length === 0 && (await focused()) === 'nome', JSON.stringify([await err('nome'), await err('zona'), await err('cellulare'), real().length, evs.length]));
+	await setf('mq', '5'); await submit(); await sleep(300);
+	check('metri quadri fuori da 10-500: errore, nessuna chiamata', real().length === 0 && /^Inserisci un valore tra 10 e 500 mq/.test(await err('mq')), await err('mq'));
+	await setf('mq', '');
 	await setf('cellulare', '06 9151 6075'); await submit(); await sleep(300);
 	check('numero fisso: errore che rimanda al numero del team, nessuna chiamata', real().length === 0 && /^Inserisci un cellulare italiano \(inizia con 3\)/.test(await err('cellulare')) && (await ev(`!!${F()}.querySelector('[data-error-for="cellulare"] a[href^="tel:"]')`)), await err('cellulare'));
 	await setf('cellulare', '333 333 3333'); await submit(); await sleep(300);
@@ -119,9 +122,9 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 	await fillOk('347 123 4568'); await submit(); await sleep(1800);
 	const c1 = contactCalls()[0], c2 = oppCalls()[0];
 	const keys1 = c1 ? Object.keys(c1.body).sort().join() : '';
-	check('POST /api/leads: contactOnly, telefono +393471234568, zona "' + ZONA + '", consenso privacy, nessun marketing, nessun nome ne email', !!c1 && c1.body.contactOnly === true && c1.body.tipo === 'b2c' && c1.body.telefono === '+393471234568' && c1.body.zona === ZONA && c1.body.consentPrivacy === true && c1.body.consentMarketing === false && c1.body.honeypot === '' && !('nome' in c1.body) && !('email' in c1.body) && c1.body.utmSource === 'google' && c1.body.utmMedium === 'cpc' && c1.body.utmCampaign === 'sgrosso' && typeof c1.body.pageUrl === 'string' && c1.body.pageUrl.indexOf('?') === -1, keys1 + ' ' + JSON.stringify(c1 && c1.body));
+	check('POST /api/leads: contactOnly, nome, telefono +393471234568, zona "' + ZONA + '", consenso privacy, nessun marketing, nessuna email', !!c1 && c1.body.contactOnly === true && c1.body.tipo === 'b2c' && c1.body.telefono === '+393471234568' && c1.body.zona === ZONA && c1.body.nome === NOME && c1.body.consentPrivacy === true && c1.body.consentMarketing === false && c1.body.honeypot === '' && !('email' in c1.body) && c1.body.utmSource === 'google' && c1.body.utmMedium === 'cpc' && c1.body.utmCampaign === 'sgrosso' && typeof c1.body.pageUrl === 'string' && c1.body.pageUrl.indexOf('?') === -1, keys1 + ' ' + JSON.stringify(c1 && c1.body));
 	const d2 = c2 && c2.body.datiPulizia;
-	check('POST opportunita: token, zona, note "<tipo> · form un campo", gclid, datiPulizia {tipoPulizia, _step:1, _completo:false}', !!c2 && /\/api\/leads\/recCONT1\/opportunita$/.test(c2.url) && c2.body.token === 'tok-cont' && c2.body.tipo === 'b2c' && c2.body.zona === ZONA && c2.body.note === TIPO_LABEL + ' · form un campo' && c2.body.gclid === 'TESTGCLID' && c2.body.pageUrl.indexOf('?') === -1 && !('superficieMq' in c2.body) && d2 && Object.keys(d2).sort().join() === '_completo,_step,tipoPulizia' && d2.tipoPulizia === EXPECT_TIPO && d2._step === 1 && d2._completo === false, JSON.stringify(c2 && c2.body));
+	check('POST opportunita: token, zona, superficieMq, note "<tipo> · form un campo", gclid, datiPulizia {tipoPulizia, _step:1, _completo:false}', !!c2 && /\/api\/leads\/recCONT1\/opportunita$/.test(c2.url) && c2.body.token === 'tok-cont' && c2.body.tipo === 'b2c' && c2.body.zona === ZONA && c2.body.note === TIPO_LABEL + ' · form un campo' && c2.body.gclid === 'TESTGCLID' && c2.body.pageUrl.indexOf('?') === -1 && c2.body.superficieMq === MQ && d2 && Object.keys(d2).sort().join() === '_completo,_step,tipoPulizia' && d2.tipoPulizia === EXPECT_TIPO && d2._step === 1 && d2._completo === false, JSON.stringify(c2 && c2.body));
 	check('una sola POST di contatto e una di opportunita, nessun PATCH', contactCalls().length === 1 && oppCalls().length === 1 && patchCalls().length === 0, contactCalls().length + '/' + oppCalls().length + '/' + patchCalls().length);
 	evs = await events();
 	const sub = evs.find(e => e.event === 'preventivo_sgrosso_submitted');
@@ -218,7 +221,7 @@ withChrome(BIN, URL, { port: 9347, width: WIDTH, mobile: WIDTH < 800, height: WI
 		check('guida prezzi, tpLeadFormPrefill: sceglie il tipo dall etichetta del calcolatore', pre.ok === true && pre.key === 'trasloco' && pre.label === 'Trasloco', JSON.stringify(pre));
 		await fillOk(); await submit(); await sleep(1500);
 		const pc = oppCalls()[0];
-		check('guida prezzi, dopo il calcolatore: datiPulizia col tipo scelto, mq ed extra nelle note', !!pc && pc.body.datiPulizia.tipoPulizia === 'trasloco' && pc.body.note === 'Trasloco · form un campo · 80mq (calcolatore) · 2 extra' && !('superficieMq' in pc.body), JSON.stringify(pc && pc.body.note));
+		check('guida prezzi, dopo il calcolatore: datiPulizia col tipo scelto, mq nel campo ed extra nelle note', !!pc && pc.body.datiPulizia.tipoPulizia === 'trasloco' && pc.body.note === 'Trasloco · form un campo · 2 extra' && pc.body.superficieMq === MQ, JSON.stringify(pc && pc.body.note));
 
 		// Calcolatore (form atomico, invariato) e thank-you nella vista di prima
 		await load();

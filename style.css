@@ -2,7 +2,7 @@
 Theme Name: Trovapulizie
 Description: Tema custom per il sito marketing Trovapulizie (sito-web, scorporo da portale-transazionale React — ADR-001)
 Author: Digital On
-Version: 0.91.0
+Version: 0.92.0
 */
 
 /* Indice dei blocchi (nell'ordine del file). Dettagli di comportamento: docs/homepage.md.
@@ -4620,6 +4620,40 @@ main.sgrosso:not(.b2b) #form-bottom {
 @media (max-width: 1240px) {
 	.sg-trust__bar li {
 		padding: 0 28px; /* a 1024 le quattro voci con 56px per lato uscivano dal viewport */
+	}
+}
+
+/* Trust bar su una riga (landing Sgrosso): padding e corpo si stringono con la larghezza invece di andare a capo.
+   Sotto i 1024 px la riga scorre in orizzontale: le quattro voci non stanno in 360-390 px senza rimpicciolirle. */
+.sg-trust--row {
+	padding-left: clamp(16px, 4vw, 80px);
+	padding-right: clamp(16px, 4vw, 80px);
+}
+.sg-trust--row .sg-trust__bar {
+	flex-wrap: nowrap;
+	padding-left: 12px;
+	padding-right: 12px;
+}
+.sg-trust--row .sg-trust__bar li {
+	padding: 0 clamp(14px, 2.6vw, 56px);
+	font-size: clamp(13px, 1.25vw, 15px);
+}
+@media (max-width: 1023px) {
+	.sg-trust--row .sg-trust__bar {
+		display: flex;
+		flex-wrap: nowrap;
+		justify-content: safe center;
+		gap: 22px;
+		overflow-x: auto;
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+	}
+	.sg-trust--row .sg-trust__bar::-webkit-scrollbar {
+		display: none;
+	}
+	.sg-trust--row .sg-trust__bar li {
+		flex: none;
+		padding: 0;
 	}
 }
 
