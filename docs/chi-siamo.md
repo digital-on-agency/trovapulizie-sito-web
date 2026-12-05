@@ -16,7 +16,7 @@ PRD e ticket nel vault: `clients/trovapulizie/projects/sito-web/spec/SPEC-pagina
 | `template-parts/about-team.php` | Il team: con foto card grande, senza foto card compatta con l'iniziale |
 | `template-parts/about-timeline.php` | La nostra storia: tappe su una linea, l'ultima piena |
 | `template-parts/company-contacts.php` | Dati aziendali e contatti (blocco di Contatti con `order => 'company'`) |
-| `template-parts/cta-final.php` | CTA finale con la mascotte |
+| `template-parts/cta-final.php` | CTA finale (senza immagine dal 05/12) |
 | `inc/carbon-fields.php` | scheda "Chi siamo — Sezioni" (prefisso `ab_`, otto tab) |
 | `inc/seo.php` | title, description, `Organization` condiviso con Contatti piu' `foundingDate` e `founder` |
 | `assets/img/about/` | foto dei fondatori, WebP 440x528 dal documento investitori |

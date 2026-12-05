@@ -5,7 +5,7 @@
  * Usata nell'indice, nelle categorie e in "Leggi anche".
  *
  * Args: post (WP_Post o ID), featured (bool: card grande orizzontale in testa all'indice), heading ('h2' | 'h3').
- * Senza immagine in evidenza la copertina e' un riquadro menta con la mascotte.
+ * Senza immagine in evidenza la copertina e' un riquadro menta con l'icona del marchio.
  */
 $args = wp_parse_args( $args ?? array(), array(
 	'post'     => null,
@@ -26,7 +26,7 @@ $sizes = $feat ? '(min-width: 1024px) 600px, 100vw' : '(min-width: 1024px) 384px
 		<?php if ( has_post_thumbnail( $p ) ) : ?>
 			<?php echo get_the_post_thumbnail( $p, $feat ? 'large' : 'medium_large', array( 'sizes' => $sizes, 'loading' => $feat ? 'eager' : 'lazy', 'alt' => tp_blog_cover_alt( $p ) ) ); ?>
 		<?php else : ?>
-			<img class="bl-card__placeholder" src="<?php echo esc_url( tp_theme_asset( 'assets/img/sgrosso/sgrosso-polpo-mascotte.webp' ) ); ?>" alt="" loading="lazy">
+			<img class="bl-card__placeholder" src="<?php echo esc_url( tp_theme_asset( 'assets/img/home-v2/logo-icon.svg' ) ); ?>" alt="" loading="lazy">
 		<?php endif; ?>
 	</div>
 	<div class="bl-card__body">

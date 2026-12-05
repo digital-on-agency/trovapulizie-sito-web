@@ -178,7 +178,7 @@ add_action( 'carbon_fields_register_fields', function () {
 				->set_default_value( 'Gratis · Nessuna carta richiesta · Disdici quando vuoi' ),
 			Field::make( 'image', 'cta_image', __( 'Illustrazione' ) )
 				->set_value_type( 'url' )
-				->set_help_text( __( 'Vuota = mascotte con il mocio del Figma.' ) ),
+				->set_help_text( __( 'Vuota = nessuna illustrazione.' ) ),
 		) );
 
 

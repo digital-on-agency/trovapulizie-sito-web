@@ -243,7 +243,7 @@ blocco unico in coda a `style.css` che azzera transizioni e animazioni di tutte 
 | Social proof | `3564:96` | `reviews-marquee.php` | - | Marquee CSS 40 s con il set di card duplicato (`aria-hidden` sul secondo), pausa in hover. Il contenitore non usa `overflow: hidden` per non tagliare ombre e lift. Badge con logo Google (`google-g.svg`) |
 | Dove siamo attivi | `3564:114` | `zones-map.php` | - | Mappa raster (niente draw-in). Overlay Centro e Prati in coordinate percentuali con `--zones-op` come opacita' a regime, pulse all'ingresso, alone radar in loop. Citta' come chip senza link |
 | FAQ | `6375:1291` | `faq-accordion.php` | `faq-accordion.js` | Layout B2B a due colonne (sotto 1000px una colonna). Una domanda aperta per volta, apertura con `grid-template-rows 0fr -> 1fr`, `aria-expanded`, segno +/- in CSS. JSON-LD `FAQPage` generato dagli stessi item |
-| CTA finale | `3564:162` | `cta-final.php` | - | Card a gradiente, illustrazione `mascotte-mocio.png`, `id="registrati"` (ancora del bottone navbar) |
+| CTA finale | `3564:162` | `cta-final.php` | - | Card a gradiente, senza illustrazione dal 05/12 (il polpo e' stato tolto: `image` vuota = nessuna immagine), `id="registrati"` (ancora del bottone navbar) |
 | Footer | `3564:167` | `footer.php` | - | Tutto da Theme Options. Social come icone a maschera; senza URL l'icona e' resa ma non e' un link |
 
 ### Dove siamo attivi: mappa per CAP (ADR-003)

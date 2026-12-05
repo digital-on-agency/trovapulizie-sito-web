@@ -162,7 +162,6 @@ $form_args = array(
 		'title'    => 'Vuoi il prezzo sul tuo caso?',
 		'subtitle' => 'Un sopralluogo gratuito, un prezzo fisso, una ditta verificata. Al resto pensa lei.',
 		'bullets'  => array( 'Sopralluogo gratuito e senza impegno', 'Prezzo fisso confermato dopo la visita', 'Ditte verificate e assicurate' ),
-		'image'    => tp_theme_asset( 'assets/img/sgrosso/sgrosso-polpo-mascotte.webp' ),
 		'form'     => array_merge( $form_args, array( 'id' => 'lead-bottom', 'cta_position' => 'bottom' ) ),
 	) );
 	?>

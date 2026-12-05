@@ -88,6 +88,15 @@ add_filter( 'body_class', function ( $classes ) {
 	return $classes;
 } );
 
+/* Classe di body della landing Sgrosso: porta i colori della Home v2 (verde #37B299, testo verde #007A5C, nero #0F1F1B)
+   su questa pagina soltanto (style.css, blocco "Landing Sgrosso: colori della Home v2"). Scelta di Guido, 05/12. */
+add_filter( 'body_class', function ( $classes ) {
+	if ( is_singular( 'page' ) && is_page_template( 'page-sgrosso.php' ) ) {
+		$classes[] = 'tp-sgrosso';
+	}
+	return $classes;
+} );
+
 /* ---- noindex ----------------------------------------------------------------------------------------------- */
 
 add_filter( 'wp_robots', function ( $robots ) {

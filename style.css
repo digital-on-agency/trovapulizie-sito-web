@@ -2,7 +2,7 @@
 Theme Name: Trovapulizie
 Description: Tema custom per il sito marketing Trovapulizie (sito-web, scorporo da portale-transazionale React — ADR-001)
 Author: Digital On
-Version: 0.93.0
+Version: 0.94.0
 */
 
 /* Indice dei blocchi (nell'ordine del file). Dettagli di comportamento: docs/homepage.md.
@@ -2441,6 +2441,12 @@ a {
 	overflow: hidden;
 	color: var(--tp-white);
 }
+@media (min-width: 1024px) {
+	.cta-final--no-art .cta-final__card {
+		padding-right: 0;
+		align-items: center;
+	}
+}
 .cta-final__art {
 	flex: 0 0 273px;
 	width: 273px;
@@ -4623,37 +4629,21 @@ main.sgrosso:not(.b2b) #form-bottom {
 	}
 }
 
-/* Trust bar su una riga (landing Sgrosso): padding e corpo si stringono con la larghezza invece di andare a capo.
-   Sotto i 1024 px la riga scorre in orizzontale: le quattro voci non stanno in 360-390 px senza rimpicciolirle. */
-.sg-trust--row {
-	padding-left: clamp(16px, 4vw, 80px);
-	padding-right: clamp(16px, 4vw, 80px);
-}
-.sg-trust--row .sg-trust__bar {
-	flex-wrap: nowrap;
-	padding-left: 12px;
-	padding-right: 12px;
-}
-.sg-trust--row .sg-trust__bar li {
-	padding: 0 clamp(14px, 2.6vw, 56px);
-	font-size: clamp(13px, 1.25vw, 15px);
-}
-@media (max-width: 1023px) {
-	.sg-trust--row .sg-trust__bar {
-		display: flex;
-		flex-wrap: nowrap;
-		justify-content: safe center;
-		gap: 22px;
-		overflow-x: auto;
-		scrollbar-width: none;
-		-webkit-overflow-scrolling: touch;
+/* Trust bar su una riga (landing Sgrosso) da 1024 px: padding e corpo si stringono con la larghezza invece di andare a
+   capo. Sotto i 1024 px restano le due righe da due del Figma 4364:7139 (scelta di Guido, 05/12). */
+@media (min-width: 1024px) {
+	.sg-trust--row {
+		padding-left: clamp(16px, 4vw, 80px);
+		padding-right: clamp(16px, 4vw, 80px);
 	}
-	.sg-trust--row .sg-trust__bar::-webkit-scrollbar {
-		display: none;
+	.sg-trust--row .sg-trust__bar {
+		flex-wrap: nowrap;
+		padding-left: 12px;
+		padding-right: 12px;
 	}
 	.sg-trust--row .sg-trust__bar li {
-		flex: none;
-		padding: 0;
+		padding: 0 clamp(14px, 2.6vw, 56px);
+		font-size: clamp(13px, 1.25vw, 15px);
 	}
 }
 
@@ -15836,4 +15826,25 @@ main.hv2 > .hv2-video {
 	.landing-nav__cta {
 		padding: 0 10px;
 	}
+}
+
+/* =========================
+   Landing Sgrosso: colori della Home v2 (scelta di Guido, 05/12/2026; sostituisce per questa pagina la scelta del
+   20/10 e 25/10 di un solo verde #00C896). Solo token sotto body.tp-sgrosso (classe da inc/home-v2.php): le altre
+   pagine restano su #00C896. Testo bianco nei bottoni verdi invariato (eccezione di brand di Guido, 20/11).
+   Il testo verde su fondo chiaro usa #007A5C come nella Home v2 (--tp-v2-niente): #37B299 su bianco sta a 2,63:1.
+   ========================= */
+body.tp-sgrosso {
+	--tp-primary: #37B299;
+	--tp-primary-ink: #37B299;
+	--tp-green-ink: #37B299;
+	--tp-primary-600: #2E9A83;
+	--tp-primary-700: #007A5C;
+	--tp-ink: #0F1F1B;
+	--tp-field-ring: rgba(55, 178, 153, 0.25);
+}
+/* Testo verde su fondo chiaro: #007A5C (5,3:1 su bianco) invece di #37B299 (2,63:1), come nella Home v2 */
+body.tp-sgrosso .sg-eyebrow,
+body.tp-sgrosso .sg-team__eyebrow {
+	color: #007A5C;
 }

@@ -44,7 +44,7 @@ include da sola (solo la thank-you e' esclusa).
 
 Solo fatti gia' pubblicati sulle landing: sopralluogo gratuito e senza impegno, prezzo fisso concordato prima di iniziare,
 prodotti professionali inclusi. Nessun numero di clienti, ditte o recensioni, nessuna promessa di tempi o garanzie, nessuna
-immagine nuova (hero e mascotte delle landing Sgrosso), nessun coupon. Eventi dataLayer con `landing: 'prezzi-pulizie'`;
+immagine nuova (hero delle landing Sgrosso; il polpo non c'e' piu' dal 05/12), nessun coupon. Eventi dataLayer con `landing: 'prezzi-pulizie'`;
 tipo di intervento preselezionato quello di sgrosso casa.
 
 Senza JavaScript: tabella, testi e link sono HTML lato server; un `<noscript><style>` scoperto mostra fattori e risposte

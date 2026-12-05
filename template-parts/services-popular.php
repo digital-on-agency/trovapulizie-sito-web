@@ -87,6 +87,5 @@ $icon_keys = array( 'casa', 'uffici', 'cantieri', 'condomini', 'sanificazione', 
 			<?php endforeach; ?>
 		</div>
 
-		<img class="services__mascot" src="<?php echo esc_url( tp_theme_asset( 'assets/img/mascotte.png' ) ); ?>" alt="" aria-hidden="true" width="218" height="218" loading="lazy">
 	</div>
 </section>

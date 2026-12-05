@@ -77,7 +77,7 @@ Vedi `style.css` sezione "Componenti base":
   (raggio 16, padding 18); Visual con velo `rgba(0,200,150,0.5)` ed etichetta 15px SemiBold bianca in basso a
   sinistra (20/20); titolo card 22px Bold; descrizione 14px `--tp-text-muted`; riga in evidenza 13px Medium
   `--tp-primary`; CTA larghezza piena, raggio 12, padding 13, 15px SemiBold.
-- Mascotte decorativa `4522:4705`: `assets/img/mascotte.png` 218px ruotata 17.42deg in basso a destra, tagliata
+- [Tolta il 05/12] Mascotte decorativa `4522:4705`: `assets/img/mascotte.png` 218px ruotata 17.42deg in basso a destra, tagliata
   dal bordo della sezione.
 
 ## Sezione Social proof (`3564:96`, 15/10)
@@ -112,7 +112,7 @@ Vedi `style.css` sezione "Componenti base":
 
 - Card 1164x372, raggio 24, gradiente `#00C896 -> #37DBB3` (90deg), ombra `0 10px 30px rgba(15,33,26,0.08)`,
   padding destro 248 (il testo e' centrato nello spazio restante), mascotte col mocio 273x294 in basso a sinistra
-  (`assets/img/mascotte-mocio.png`).
+  (`assets/img/mascotte-mocio.png`, non piu' usata dal 05/12: i file restano nel tema).
 - Titolo 36px Bold bianco; sottotitolo 17px/26px bianco; bottone bianco 17px SemiBold `--tp-text-heading`,
   padding 18/40, raggio 12, freccia 18px; nota 14px `--tp-border` (#EBEDF0).
 

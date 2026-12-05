@@ -18,7 +18,7 @@ note `6824:1056`. PRD e ticket nel vault: `clients/trovapulizie/projects/sito-we
 |---|---|
 | `home.php`, `category.php` | indice e categorie, entrambi con `template-parts/blog-index.php` |
 | `template-parts/blog-index.php` | hero, chip delle categorie con almeno un articolo, evidenza, griglia, paginazione numerata, stato vuoto, CTA finale |
-| `template-parts/post-card.php` | card dell'articolo (anche "Leggi anche"); senza immagine in evidenza mostra la mascotte |
+| `template-parts/post-card.php` | card dell'articolo (anche "Leggi anche"); senza immagine in evidenza mostra l'icona del marchio |
 | `single.php` | articolo: testata, copertina, indice dagli H2, testo, box servizio, autore, Leggi anche |
 | `inc/blog.php` | servizi collegabili, indice automatico, minuti di lettura, `[tp_servizio]`, 7 articoli per pagina, niente pagine autore ne' commenti, SEO e JSON-LD (`Blog`, `BlogPosting`, `BreadcrumbList`) |
 | `inc/carbon-fields.php` | scheda "Articolo" (campo "Servizio collegato"); la scheda SEO vale anche per gli articoli |
@@ -37,7 +37,7 @@ note `6824:1056`. PRD e ticket nel vault: `clients/trovapulizie/projects/sito-we
 - **Box del servizio**: scegli il servizio nella scheda "Articolo" a destra; il box va dove scrivi `[tp_servizio]`
   (blocco Shortcode), altrimenti in fondo al testo. "Nessuno" = niente box.
 - **FAQ**: sezione H2 "Domande frequenti" con H3 per domanda e un paragrafo per risposta.
-- Autore unico: "Redazione Trovapulizie" con la mascotte, non serve impostarlo.
+- Autore unico: "Redazione Trovapulizie" con l'icona del marchio, non serve impostarlo.
 
 ## Tracking
 

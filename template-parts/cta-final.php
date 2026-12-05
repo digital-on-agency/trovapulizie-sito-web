@@ -1,7 +1,7 @@
 <?php
 /**
  * Sezione "CTA finale" — Figma 3564:162 (mobile 4025:1007). Args: title, subtitle, button_text, button_link, note,
- * image (URL illustrazione, vuota = mascotte con il mocio del Figma), theme_uri.
+ * image (URL illustrazione, vuota = nessuna immagine: il polpo e' stato tolto dal sito il 05/12), theme_uri.
  * Motion spec §9: card in fade + scale .96 -> 1, illustrazione da sinistra con 120 ms di ritardo; hover bottone
  * lift + ombra, freccia che avanza di 3 px. Reveal via reveal.js ([data-reveal]). Riutilizzabile nelle landing.
  */
@@ -17,11 +17,11 @@ $args = wp_parse_args( $args ?? array(), array(
 if ( ! $args['title'] && ! $args['button_text'] ) {
 	return;
 }
-$image = $args['image'] ?: tp_theme_asset( 'assets/img/mascotte-mocio.png' );
+$image = $args['image'];
 ?>
-<section class="cta-final" id="registrati" data-reveal>
+<section class="cta-final<?php echo $image ? '' : ' cta-final--no-art'; ?>" id="registrati" data-reveal>
 	<div class="cta-final__card">
-		<img class="cta-final__art" src="<?php echo esc_url( $image ); ?>" alt="" width="273" height="294" loading="lazy" aria-hidden="true">
+		<?php if ( $image ) : ?><img class="cta-final__art" src="<?php echo esc_url( $image ); ?>" alt="" width="273" height="294" loading="lazy" aria-hidden="true"><?php endif; ?>
 		<div class="cta-final__text">
 			<?php if ( $args['title'] ) : ?><h2 class="cta-final__title"><?php echo esc_html( $args['title'] ); ?></h2><?php endif; ?>
 			<?php if ( $args['subtitle'] ) : ?><p class="cta-final__subtitle"><?php echo esc_html( $args['subtitle'] ); ?></p><?php endif; ?>

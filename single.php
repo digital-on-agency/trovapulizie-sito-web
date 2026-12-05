@@ -16,7 +16,7 @@ while ( have_posts() ) :
 	$html = apply_filters( 'the_content', get_the_content() );
 	list( $html, $voci ) = tp_blog_toc( $html );
 	$box   = $GLOBALS['tp_blog_service_used'] ? '' : tp_blog_service_box();
-	$mascotte = tp_theme_asset( 'assets/img/sgrosso/sgrosso-polpo-mascotte.webp' );
+	$mascotte = tp_theme_asset( 'assets/img/home-v2/logo-icon.svg' ); // icona del marchio: il polpo e' stato tolto dal sito (05/12)
 	?>
 	<main class="bl bl--post" id="contenuto" data-landing="articolo">
 		<header class="bl-post__head">
