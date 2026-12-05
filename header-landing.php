@@ -41,7 +41,7 @@ $cta_focus_attr = $args['cta_focus'] ? ' data-form-focus' : '';
 
 <header class="landing-nav">
 	<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="landing-nav__logo">
-		<img src="<?php echo esc_url( tp_theme_asset( 'assets/img/logo.png' ) ); ?>" alt="<?php bloginfo( 'name' ); ?>" width="1356" height="212">
+		<img src="<?php echo esc_url( tp_theme_asset( 'assets/img/logo-400.png' ) ); ?>" alt="<?php bloginfo( 'name' ); ?>" width="400" height="63">
 	</a>
 	<?php if ( $args['links'] ) : ?>
 	<nav class="landing-nav__links" aria-label="Sezioni della pagina">

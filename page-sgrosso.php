@@ -65,7 +65,7 @@ get_header( 'landing', array(
 	'phone_label'   => $phone_label,
 	'phone_href'    => $phone_href,
 	'cta_label'     => tp_sg_text( 'sg_nav_cta', $defaults, null, 'Richiamami gratis' ),
-	'cta_short'     => 'Sopralluogo gratuito',
+	'cta_short'     => 'Richiamami gratis',
 	'cta_href'      => '#form',
 	'cta_full_href' => '#form',
 	'cta_focus'     => true,
@@ -160,7 +160,7 @@ get_header( 'landing', array(
 	}
 	get_template_part( 'template-parts/comparison', null, array(
 		'eyebrow'         => tp_sg_text( 'sg_cmp_eyebrow', $defaults, null, 'PERCHÉ TROVAPULIZIE' ),
-		'title'           => tp_sg_text( 'sg_cmp_title', $defaults, null, "Confrontiamo tutta Roma\nTu paghi il prezzo migliore" ),
+		'title'           => tp_sg_text( 'sg_cmp_title', $defaults, null, "Confrontiamo tutta Roma.\nTu paghi il prezzo migliore." ),
 		'subtitle'        => tp_sg_text( 'sg_cmp_subtitle', $defaults, 'confrontiamo_sub' ),
 		'pillars'         => $pillars,
 		'cta_label'       => tp_sg_text( 'sg_cmp_cta_label', $defaults, null, 'Richiamami gratis' ),
@@ -282,7 +282,7 @@ get_header( 'landing', array(
 			'avatar_2'  => carbon_get_the_post_meta( 'sg_faq_contact_avatar_2' ) ?: $founders['avatar_2'],
 			'title'     => tp_sg_text( 'sg_faq_contact_title', $defaults, null, 'Rispondiamo di persona' ),
 			'text'      => tp_sg_text( 'sg_faq_contact_text', $defaults, null, 'Scrivici: ti risponde Guido o Christian, in base alla disponibilità. I fondatori, non un call center.' ),
-			'cta_label' => tp_sg_text( 'sg_faq_contact_cta_label', $defaults, null, 'Prenota la stima gratis' ),
+			'cta_label' => tp_sg_text( 'sg_faq_contact_cta_label', $defaults, null, 'Richiamami gratis' ),
 			'cta_link'  => tp_sg_text( 'sg_faq_contact_cta_link', $defaults, null, '#form-bottom' ),
 		),
 	) );
@@ -315,7 +315,7 @@ get_header( 'landing', array(
 
 	<?php get_template_part( 'template-parts/sticky-cta', null, array(
 		'variant'     => 'dual',
-		'label'       => 'Prenota sopralluogo', // Figma 4364:7540: accanto a Chiama la CTA lunga non entra a 390
+		'label'       => 'Richiamami gratis', // una sola formula per tutte le CTA verso il form (audit UX 05/12, B4)
 
 		'target'      => '#form',
 		'watch'       => '#form',

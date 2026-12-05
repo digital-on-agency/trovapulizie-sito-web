@@ -2,7 +2,7 @@
 Theme Name: Trovapulizie
 Description: Tema custom per il sito marketing Trovapulizie (sito-web, scorporo da portale-transazionale React — ADR-001)
 Author: Digital On
-Version: 0.92.0
+Version: 0.93.0
 */
 
 /* Indice dei blocchi (nell'ordine del file). Dettagli di comportamento: docs/homepage.md.
@@ -4799,8 +4799,8 @@ main.sgrosso:not(.b2b) #form-bottom {
 }
 .sg-compare__card-disclaimer {
 	margin: 2px 0 0;
-	font-size: 11px;
-	color: #9CA3AF;
+	font-size: 13px;
+	color: #4B5563; /* dichiara che le offerte sono esempi: 7,6:1 su bianco (era 11 px #9CA3AF, 2,54:1) */
 }
 .sg-offers {
 	display: flex;
@@ -15740,5 +15740,100 @@ main.hv2 > .hv2-video {
 		margin-top: 6px;
 		padding-top: 0;
 		font-size: 15px;
+	}
+}
+
+/* =========================
+   Landing Sgrosso: correzioni dell'audit UX del 05/12/2026 (B1, B5, B6, B7)
+   (vault: clients/trovapulizie/projects/sito-web/web-design/audit-ux-sgrosso-casa-2026-12-05.md)
+   ========================= */
+/* B7: etichette non sotto i 13 px */
+.sg-team__eyebrow {
+	font-size: 13px;
+}
+@media (max-width: 1023px) {
+	/* B5: il telefono e' raggiungibile dalla prima schermata, come icona accanto alla CTA (il numero resta nel link tel:) */
+	.landing-nav {
+		gap: 8px;
+	}
+	.landing-nav__actions {
+		gap: 8px;
+	}
+	.landing-nav__logo {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+	.landing-nav__phone {
+		display: inline-flex;
+		justify-content: center;
+		flex: none;
+		width: 44px;
+		padding: 0;
+	}
+	.landing-nav__phone > span:last-child {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+	.landing-nav__cta {
+		padding: 0 12px;
+	}
+
+	/* B1: il form sale sotto il sottotitolo e il pulsante entra nella prima schermata (844 px); punti e stelle
+	   passano sotto il form. Solo ordine visivo: il markup non cambia. */
+	.sg-hero__inner {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 16px;
+	}
+	.sg-hero__copy {
+		display: contents;
+	}
+	.sg-hero__eyebrow {
+		order: 1;
+		align-self: flex-start;
+		font-size: 13px;
+	}
+	.sg-hero h1 {
+		order: 2;
+	}
+	.sg-hero__subtitle {
+		order: 3;
+	}
+	.sg-hero__form {
+		order: 4;
+	}
+	.sg-hero__bullets {
+		order: 5;
+	}
+	.sg-hero__social {
+		order: 6;
+		font-size: 14px;
+	}
+	.sg-hero__form .lead-form--one .lead-form__sub {
+		display: none;
+	}
+
+	/* B6: bersagli di tocco da 44 px */
+	.sg-when__tab {
+		min-height: 44px;
+	}
+	.lead-form__privacy a {
+		display: inline-block;
+		padding: 12px 4px;
+		margin: -12px -4px;
+	}
+}
+@media (max-width: 400px) {
+	.landing-nav__logo img {
+		height: 20px;
+	}
+	.landing-nav__cta {
+		padding: 0 10px;
 	}
 }

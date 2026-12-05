@@ -59,7 +59,7 @@ $wa_href    = $args['wa_href'] ? $args['wa_href'] : ( $wa_parts ? $wa_parts['lin
 
 		<div class="tp-field" data-field="zona">
 			<div class="tp-field__box">
-				<input id="<?php echo esc_attr( $p ); ?>-zona" name="zona" type="text" placeholder=" " autocomplete="address-level2" required>
+				<input id="<?php echo esc_attr( $p ); ?>-zona" name="zona" type="text" placeholder=" " autocomplete="off" required>
 				<label for="<?php echo esc_attr( $p ); ?>-zona">Zona o CAP *</label>
 			</div>
 			<p class="tp-field__error" data-error-for="zona" aria-live="polite"></p>
@@ -68,7 +68,7 @@ $wa_href    = $args['wa_href'] ? $args['wa_href'] : ( $wa_parts ? $wa_parts['lin
 		<div class="tp-field" data-field="mq">
 			<div class="tp-field__box">
 				<input id="<?php echo esc_attr( $p ); ?>-mq" name="mq" type="number" inputmode="numeric" min="10" max="500" placeholder=" ">
-				<label for="<?php echo esc_attr( $p ); ?>-mq">Metri quadri</label>
+				<label for="<?php echo esc_attr( $p ); ?>-mq">Metri quadri (facoltativo)</label>
 			</div>
 			<p class="tp-field__error" data-error-for="mq" aria-live="polite"></p>
 		</div>

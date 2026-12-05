@@ -344,7 +344,7 @@ add_action( 'carbon_fields_register_fields', function () {
 		) )
 		->add_tab( __( 'Confrontiamo' ), array(
 			Field::make( 'text', 'sg_cmp_eyebrow', __( 'Pillola sopra il titolo' ) )->set_help_text( __( 'Vuoto = PERCHE\' TROVAPULIZIE.' ) ),
-			Field::make( 'textarea', 'sg_cmp_title', __( 'Titolo (H2)' ) )->set_help_text( __( 'Un invio a capo = una riga. Vuoto = "Confrontiamo tutta Roma / Tu paghi il prezzo migliore".' ) ),
+			Field::make( 'textarea', 'sg_cmp_title', __( 'Titolo (H2)' ) )->set_help_text( __( 'Un invio a capo = una riga. Vuoto = "Confrontiamo tutta Roma. / Tu paghi il prezzo migliore.".' ) ),
 			Field::make( 'textarea', 'sg_cmp_subtitle', __( 'Sottotitolo' ) )->set_help_text( $sg_variant_help ),
 			Field::make( 'complex', 'sg_cmp_pillars', __( 'Pilastri (vuoto = i quattro del live)' ) )
 				->add_fields( array(
@@ -431,7 +431,7 @@ add_action( 'carbon_fields_register_fields', function () {
 			Field::make( 'image', 'sg_faq_contact_avatar_2', __( 'Foto 2' ) )->set_value_type( 'url' ),
 			Field::make( 'text', 'sg_faq_contact_title', __( 'Titolo card' ) )->set_help_text( __( 'Vuoto = "Rispondiamo di persona".' ) ),
 			Field::make( 'textarea', 'sg_faq_contact_text', __( 'Testo card' ) ),
-			Field::make( 'text', 'sg_faq_contact_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Prenota la stima gratis".' ) ),
+			Field::make( 'text', 'sg_faq_contact_cta_label', __( 'Bottone: testo' ) )->set_help_text( __( 'Vuoto = "Richiamami gratis".' ) ),
 			Field::make( 'text', 'sg_faq_contact_cta_link', __( 'Bottone: link' ) )->set_help_text( __( 'Vuoto = #form-bottom.' ) ),
 		) )
 		->add_tab( __( 'CTA finale' ), array(
